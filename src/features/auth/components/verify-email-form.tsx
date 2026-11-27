@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/errors";
+import { getDashboardRoute } from "@/lib/auth/roles";
 import { useVerifyEmail } from "../hooks/use-auth";
 import { verifyEmailSchema } from "../schemas/verify-email-schema";
 import { getValidationMessage } from "../utils/validation-message";
@@ -35,9 +36,15 @@ export function VerifyEmailForm() {
     onSubmit: async ({ value }) => {
       setServerError(null);
       try {
-        await verifyMutation.mutateAsync(value);
+        const user = await verifyMutation.mutateAsync(value);
+        const dashboardRoute = getDashboardRoute(user.role);
+        if (!dashboardRoute) {
+          toast.error("Your account does not have a supported dashboard.");
+          router.replace("/");
+          return;
+        }
         toast.success("Your email is verified.");
-        router.replace("/");
+        router.replace(dashboardRoute);
       } catch (error) {
         setServerError(getErrorMessage(error));
       }

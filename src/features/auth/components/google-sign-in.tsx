@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ApiError } from "@/lib/api/errors";
+import { getDashboardRoute } from "@/lib/auth/roles";
 import { useGoogleLogin } from "../hooks/use-auth";
 
 const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
@@ -40,9 +41,15 @@ export function GoogleSignIn() {
 
     setErrorMessage(null);
     googleLogin.mutate(response.credential, {
-      onSuccess: () => {
+      onSuccess: (user) => {
+        const dashboardRoute = getDashboardRoute(user.role);
+        if (!dashboardRoute) {
+          toast.error("Your account does not have a supported dashboard.");
+          router.replace("/");
+          return;
+        }
         toast.success("You are signed in.");
-        router.replace("/");
+        router.replace(dashboardRoute);
       },
       onError: (error) => {
         const message = getErrorMessage(error);

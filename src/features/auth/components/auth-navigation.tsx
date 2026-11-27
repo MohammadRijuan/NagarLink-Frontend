@@ -1,13 +1,26 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/errors";
-import { ROLE_LABELS } from "@/lib/auth/roles";
+import { getDashboardRoute, ROLE_LABELS } from "@/lib/auth/roles";
 import { useAuthUiHint } from "@/providers/auth-ui-hint-provider";
-import { useCurrentUser, useLogout } from "../hooks/use-auth";
+import {
+  getVerifiedCurrentUser,
+  useCurrentUser,
+  useLogout,
+} from "../hooks/use-auth";
+
+interface AuthNavigationProps {
+  compact?: boolean;
+  showDashboardLink?: boolean;
+  showGuestLinks?: boolean;
+  showProfile?: boolean;
+  showSessionStatus?: boolean;
+}
 
 function getErrorMessage(error: unknown): string {
   return error instanceof ApiError
@@ -49,12 +62,19 @@ function SessionVerificationNotice({
   );
 }
 
-export function AuthNavigation() {
+export function AuthNavigation({
+  compact = false,
+  showDashboardLink = true,
+  showGuestLinks = true,
+  showProfile = true,
+  showSessionStatus = true,
+}: AuthNavigationProps = {}) {
   const currentUserQuery = useCurrentUser();
   const { isAuthenticatedHint } = useAuthUiHint();
   const logoutMutation = useLogout();
   const router = useRouter();
-  const user = currentUserQuery.isSuccess ? currentUserQuery.data : undefined;
+  const user = getVerifiedCurrentUser(currentUserQuery);
+  const dashboardRoute = user ? getDashboardRoute(user.role) : null;
   const sessionRejected =
     currentUserQuery.isError &&
     isAuthenticationRejection(currentUserQuery.error);
@@ -65,7 +85,7 @@ export function AuthNavigation() {
   if (showLogout) {
     return (
       <div className="flex w-full flex-wrap items-center justify-end gap-3 sm:w-auto sm:gap-4">
-        {user ? (
+        {showProfile && user ? (
           <p className="hidden text-right text-sm text-foreground-secondary sm:block">
             <span className="block font-medium text-foreground">
               {user.name}
@@ -73,7 +93,15 @@ export function AuthNavigation() {
             {ROLE_LABELS[user.role]}
           </p>
         ) : null}
-        {sessionVerificationFailed && (
+        {showDashboardLink && dashboardRoute && (
+          <Link
+            className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+            href={dashboardRoute}
+          >
+            Dashboard
+          </Link>
+        )}
+        {showSessionStatus && sessionVerificationFailed && (
           <SessionVerificationNotice
             isAuthenticatedHint={isAuthenticatedHint}
             isRetrying={currentUserQuery.isFetching}
@@ -81,6 +109,8 @@ export function AuthNavigation() {
           />
         )}
         <Button
+          aria-label={compact ? "Sign out" : undefined}
+          className={compact ? "size-11 p-0" : undefined}
           disabled={logoutMutation.isPending}
           onClick={() =>
             logoutMutation.mutate(undefined, {
@@ -93,10 +123,25 @@ export function AuthNavigation() {
           }
           variant="secondary"
         >
-          {logoutMutation.isPending ? "Signing out…" : "Sign out"}
+          {compact ? (
+            <>
+              <LogOut aria-hidden="true" size={18} />
+              <span className="sr-only">
+                {logoutMutation.isPending ? "Signing out" : "Sign out"}
+              </span>
+            </>
+          ) : logoutMutation.isPending ? (
+            "Signing out…"
+          ) : (
+            "Sign out"
+          )}
         </Button>
       </div>
     );
+  }
+
+  if (!showGuestLinks) {
+    return null;
   }
 
   return (
@@ -104,14 +149,15 @@ export function AuthNavigation() {
       aria-label="Account"
       className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:gap-3"
     >
-      {sessionVerificationFailed && (
+      {showSessionStatus && sessionVerificationFailed && (
         <SessionVerificationNotice
           isAuthenticatedHint={isAuthenticatedHint}
           isRetrying={currentUserQuery.isFetching}
           onRetry={() => void currentUserQuery.refetch()}
         />
       )}
-      {currentUserQuery.isError &&
+      {showSessionStatus &&
+        currentUserQuery.isError &&
         currentUserQuery.error instanceof ApiError &&
         currentUserQuery.error.statusCode === 403 && (
           <output className="hidden text-sm text-danger sm:block">

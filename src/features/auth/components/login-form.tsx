@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/errors";
+import { getDashboardRoute } from "@/lib/auth/roles";
 import { useLogin } from "../hooks/use-auth";
 import { loginSchema } from "../schemas/login-schema";
 import { getValidationMessage } from "../utils/validation-message";
@@ -38,9 +39,15 @@ export function LoginForm() {
     onSubmit: async ({ value }) => {
       setServerError(null);
       try {
-        await loginMutation.mutateAsync(value);
+        const user = await loginMutation.mutateAsync(value);
+        const dashboardRoute = getDashboardRoute(user.role);
+        if (!dashboardRoute) {
+          toast.error("Your account does not have a supported dashboard.");
+          router.replace("/");
+          return;
+        }
         toast.success("You are signed in.");
-        router.replace("/");
+        router.replace(dashboardRoute);
       } catch (error) {
         setServerError(getErrorMessage(error));
       }

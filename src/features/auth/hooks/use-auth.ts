@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type QueryClient,
   type UseQueryOptions,
   useMutation,
   useQuery,
@@ -18,7 +19,7 @@ import {
   registerCitizen,
   verifyEmail,
 } from "../api/auth-api";
-import type { AuthState } from "../types/auth";
+import type { AuthState, AuthUser } from "../types/auth";
 
 type CurrentUserQueryOptions = Pick<
   UseQueryOptions<Awaited<ReturnType<typeof getCurrentUser>>>,
@@ -52,6 +53,45 @@ export function useCurrentUser(options: CurrentUserQueryOptions = {}) {
   return query;
 }
 
+export function getVerifiedCurrentUser(
+  query: ReturnType<typeof useCurrentUser>,
+): AuthUser | undefined {
+  if (
+    !query.isSuccess ||
+    query.isFetching ||
+    (!query.isFetchedAfterMount && query.isStale)
+  ) {
+    return undefined;
+  }
+
+  return query.data;
+}
+
+async function getCurrentUserAfterSessionChange(queryClient: QueryClient) {
+  queryClient.removeQueries({ queryKey: queryKeys.workRequests.all });
+  await queryClient.resetQueries({
+    queryKey: queryKeys.auth.currentUser,
+    exact: true,
+  });
+
+  const queryState = queryClient.getQueryState<AuthUser>(
+    queryKeys.auth.currentUser,
+  );
+  if (queryState?.status === "error") {
+    throw queryState.error;
+  }
+  if (queryState?.data) {
+    return queryState.data;
+  }
+
+  return queryClient.fetchQuery({
+    queryKey: queryKeys.auth.currentUser,
+    queryFn: getCurrentUser,
+    retry: false,
+    staleTime: 30_000,
+  });
+}
+
 export function useAuthState({
   requireFreshSession = false,
 }: {
@@ -83,10 +123,10 @@ export function useLogin() {
   return useMutation({
     mutationFn: async (credentials: Parameters<typeof login>[0]) => {
       await login(credentials);
-      setAuthenticatedHint(true);
+      setAuthenticatedHint(true, true);
 
       try {
-        return await getCurrentUser();
+        return await getCurrentUserAfterSessionChange(queryClient);
       } catch (error) {
         if (isAuthenticationRejection(error)) {
           setAuthenticatedHint(false);
@@ -118,8 +158,8 @@ export function useVerifyEmail() {
   return useMutation({
     mutationFn: async (credentials: Parameters<typeof verifyEmail>[0]) => {
       await verifyEmail(credentials);
-      setAuthenticatedHint(true);
-      return getCurrentUser();
+      setAuthenticatedHint(true, true);
+      return getCurrentUserAfterSessionChange(queryClient);
     },
     onSuccess: (user) => {
       queryClient.setQueryData(queryKeys.auth.currentUser, user);
@@ -139,10 +179,10 @@ export function useGoogleLogin() {
   return useMutation({
     mutationFn: async (idToken: string) => {
       await loginWithGoogle(idToken);
-      setAuthenticatedHint(true);
+      setAuthenticatedHint(true, true);
 
       try {
-        return await getCurrentUser();
+        return await getCurrentUserAfterSessionChange(queryClient);
       } catch (error) {
         if (isAuthenticationRejection(error)) {
           setAuthenticatedHint(false);
