@@ -2,6 +2,8 @@ import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { ApiResponse } from "@/lib/api/types";
 import { type LoginCredentials, loginSchema } from "../schemas/login-schema";
+import type { RegisterValues } from "../schemas/register-schema";
+import type { VerifyEmailValues } from "../schemas/verify-email-schema";
 import type { AuthUser } from "../types/auth";
 
 async function requestCurrentUser(): Promise<AuthUser> {
@@ -34,6 +36,28 @@ export async function login(credentials: LoginCredentials): Promise<void> {
     method: "POST",
     body,
   });
+}
+
+export async function registerCitizen(
+  credentials: RegisterValues,
+): Promise<void> {
+  await apiClient<ApiResponse<null>>("/auth/register", {
+    method: "POST",
+    body: credentials,
+  });
+}
+
+export async function verifyEmail(
+  credentials: VerifyEmailValues,
+): Promise<AuthUser> {
+  const response = await apiClient<ApiResponse<{ user: AuthUser }>>(
+    "/auth/verify-email",
+    {
+      method: "POST",
+      body: credentials,
+    },
+  );
+  return response.data.user;
 }
 
 export async function loginWithGoogle(idToken: string): Promise<void> {

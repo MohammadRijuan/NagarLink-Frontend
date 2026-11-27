@@ -1,4 +1,5 @@
 import { Landmark } from "lucide-react";
+import { AuthNavigation } from "@/features/auth/components/auth-navigation";
 
 export default function Home() {
   return (
@@ -6,7 +7,7 @@ export default function Home() {
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <header className="page-shell flex items-center justify-between border-b border-border py-5 sm:py-6">
+      <header className="page-shell flex flex-wrap items-center justify-between gap-3 border-b border-border py-5 sm:py-6">
         <a
           aria-label="NagarLink home"
           className="inline-flex items-center gap-3 text-lg font-semibold tracking-tight text-foreground"
@@ -17,9 +18,7 @@ export default function Home() {
           </span>
           NagarLink
         </a>
-        <p className="hidden text-sm font-medium text-foreground-secondary sm:block">
-          Civic services, connected
-        </p>
+        <AuthNavigation />
       </header>
 
       <main

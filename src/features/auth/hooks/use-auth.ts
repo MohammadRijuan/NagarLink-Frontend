@@ -1,28 +1,67 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type UseQueryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useEffect } from "react";
 import { ApiError } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/query/query-keys";
+import { useAuthUiHint } from "@/providers/auth-ui-hint-provider";
 import {
   getCurrentUser,
   login,
   loginWithGoogle,
   logout,
+  registerCitizen,
+  verifyEmail,
 } from "../api/auth-api";
 import type { AuthState } from "../types/auth";
 
-export function useCurrentUser() {
-  return useQuery({
+type CurrentUserQueryOptions = Pick<
+  UseQueryOptions<Awaited<ReturnType<typeof getCurrentUser>>>,
+  "refetchOnMount"
+>;
+
+function isAuthenticationRejection(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.statusCode === 401 || error.statusCode === 403)
+  );
+}
+
+export function useCurrentUser(options: CurrentUserQueryOptions = {}) {
+  const { setAuthenticatedHint } = useAuthUiHint();
+  const query = useQuery({
     queryKey: queryKeys.auth.currentUser,
     queryFn: getCurrentUser,
     retry: false,
+    ...options,
   });
+
+  useEffect(() => {
+    if (query.isSuccess) {
+      setAuthenticatedHint(true);
+    } else if (query.isError && isAuthenticationRejection(query.error)) {
+      setAuthenticatedHint(false);
+    }
+  }, [query.error, query.isError, query.isSuccess, setAuthenticatedHint]);
+
+  return query;
 }
 
-export function useAuthState(): AuthState {
-  const query = useCurrentUser();
+export function useAuthState({
+  requireFreshSession = false,
+}: {
+  requireFreshSession?: boolean;
+} = {}): AuthState {
+  const query = useCurrentUser(
+    requireFreshSession ? { refetchOnMount: "always" } : {},
+  );
 
-  if (query.isPending) {
+  if (query.isPending || (requireFreshSession && query.isFetching)) {
     return { status: "loading" };
   }
 
@@ -39,36 +78,97 @@ export function useAuthState(): AuthState {
 
 export function useLogin() {
   const queryClient = useQueryClient();
+  const { setAuthenticatedHint } = useAuthUiHint();
 
   return useMutation({
-    mutationFn: login,
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.auth.currentUser,
-      });
+    mutationFn: async (credentials: Parameters<typeof login>[0]) => {
+      await login(credentials);
+      setAuthenticatedHint(true);
+
+      try {
+        return await getCurrentUser();
+      } catch (error) {
+        if (isAuthenticationRejection(error)) {
+          setAuthenticatedHint(false);
+        }
+        throw error;
+      }
+    },
+    onSuccess: (user) => {
+      queryClient.setQueryData(queryKeys.auth.currentUser, user);
+    },
+    onError: (error) => {
+      if (isAuthenticationRejection(error)) {
+        setAuthenticatedHint(false);
+      }
+    },
+  });
+}
+
+export function useRegister() {
+  return useMutation({
+    mutationFn: registerCitizen,
+  });
+}
+
+export function useVerifyEmail() {
+  const queryClient = useQueryClient();
+  const { setAuthenticatedHint } = useAuthUiHint();
+
+  return useMutation({
+    mutationFn: async (credentials: Parameters<typeof verifyEmail>[0]) => {
+      await verifyEmail(credentials);
+      setAuthenticatedHint(true);
+      return getCurrentUser();
+    },
+    onSuccess: (user) => {
+      queryClient.setQueryData(queryKeys.auth.currentUser, user);
+    },
+    onError: (error) => {
+      if (isAuthenticationRejection(error)) {
+        setAuthenticatedHint(false);
+      }
     },
   });
 }
 
 export function useGoogleLogin() {
   const queryClient = useQueryClient();
+  const { setAuthenticatedHint } = useAuthUiHint();
 
   return useMutation({
-    mutationFn: loginWithGoogle,
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.auth.currentUser,
-      });
+    mutationFn: async (idToken: string) => {
+      await loginWithGoogle(idToken);
+      setAuthenticatedHint(true);
+
+      try {
+        return await getCurrentUser();
+      } catch (error) {
+        if (isAuthenticationRejection(error)) {
+          setAuthenticatedHint(false);
+        }
+        throw error;
+      }
+    },
+    onSuccess: (user) => {
+      queryClient.setQueryData(queryKeys.auth.currentUser, user);
+    },
+    onError: (error) => {
+      if (isAuthenticationRejection(error)) {
+        setAuthenticatedHint(false);
+      }
     },
   });
 }
 
 export function useLogout() {
   const queryClient = useQueryClient();
+  const { setAuthenticatedHint } = useAuthUiHint();
 
   return useMutation({
     mutationFn: logout,
     onSuccess: () => {
+      setAuthenticatedHint(false);
       queryClient.clear();
     },
   });
