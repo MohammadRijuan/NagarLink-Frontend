@@ -31,3 +31,50 @@ export interface WorkRequestPage {
     totalPages: number;
   };
 }
+
+export interface WorkRequestQuotation {
+  id: string;
+  proposedFee: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  staffId: string;
+  requestId: string;
+  createdAt: string;
+}
+
+export interface WorkRequestInvitation {
+  id: string;
+  requestId: string;
+  staffId: string;
+  status: "REQUESTED" | "ACCEPTED" | "REJECTED";
+  createdAt: string;
+}
+
+export interface WorkRequestPayment {
+  id: string;
+  status: "PENDING" | "PAID" | "FAILED" | "REFUNDED";
+  amount: string;
+  currency: string;
+  createdAt: string;
+}
+
+export interface WorkRequestDetail {
+  id: string;
+  title: string;
+  description: string;
+  division: string;
+  city: string;
+  address: string;
+  postalCode: string;
+  phone?: string;
+  approvedFee: string | null;
+  status: WorkStatus;
+  rejectionReason: string | null;
+  selectedQuotationId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  citizen: { id: string; name: string; role: string };
+  department: { id: string; name: string };
+  quotations: WorkRequestQuotation[];
+  staffInvitations: WorkRequestInvitation[];
+  payments: WorkRequestPayment[];
+}

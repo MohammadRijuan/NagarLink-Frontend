@@ -12,7 +12,6 @@ import { ApiError } from "@/lib/api/errors";
 import { getDashboardRoleForPath, hasRole } from "@/lib/auth/roles";
 import { DashboardHeader } from "./dashboard-header";
 import { DashboardSidebar } from "./dashboard-sidebar";
-import { RoleDashboardPlaceholder } from "./role-dashboard-placeholder";
 
 function DashboardContentSkeleton() {
   return (
@@ -161,8 +160,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         title="Access denied"
       />
     );
-  } else if (user.role !== "CITIZEN") {
-    content = <RoleDashboardPlaceholder userRole={user.role} />;
   } else {
     content = children;
   }

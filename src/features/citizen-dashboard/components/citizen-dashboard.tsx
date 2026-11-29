@@ -30,6 +30,12 @@ export function CitizenDashboard() {
         <p className="mt-3 max-w-2xl text-base leading-7 text-foreground-secondary">
           Keep track of your service requests and their latest updates.
         </p>
+        <Link
+          className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#12584f]"
+          href="/citizen/requests/new"
+        >
+          Submit a new request
+        </Link>
       </section>
 
       <section
