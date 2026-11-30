@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { QuotationForm } from "@/features/quotations/components/quotation-form";
 import { ApiError } from "@/lib/api/errors";
@@ -74,7 +75,16 @@ export function InvitationDetail({ id }: { id: string }) {
                 setError(null);
                 respond.mutate(
                   { status: "ACCEPTED" },
-                  { onError: (err) => setError(errorMessage(err)) },
+                  {
+                    onSuccess: () =>
+                      toast.success(
+                        "Invitation accepted. You can submit a quotation now.",
+                      ),
+                    onError: (err) => {
+                      setError(errorMessage(err));
+                      toast.error(errorMessage(err));
+                    },
+                  },
                 );
               }}
             >
@@ -86,7 +96,13 @@ export function InvitationDetail({ id }: { id: string }) {
                 setError(null);
                 respond.mutate(
                   { status: "REJECTED" },
-                  { onError: (err) => setError(errorMessage(err)) },
+                  {
+                    onSuccess: () => toast.success("Invitation declined."),
+                    onError: (err) => {
+                      setError(errorMessage(err));
+                      toast.error(errorMessage(err));
+                    },
+                  },
                 );
               }}
               variant="secondary"

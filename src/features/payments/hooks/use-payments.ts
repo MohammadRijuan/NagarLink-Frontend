@@ -2,12 +2,28 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/query-keys";
-import { createPayment, getPaymentById } from "../api/payments-api";
+import {
+  approvePayment,
+  createPayment,
+  getPaymentById,
+} from "../api/payments-api";
 
 export function useCreatePayment(requestId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => createPayment(requestId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.workRequests.detail(requestId),
+      });
+    },
+  });
+}
+
+export function useApprovePayment(requestId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: approvePayment,
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.workRequests.detail(requestId),

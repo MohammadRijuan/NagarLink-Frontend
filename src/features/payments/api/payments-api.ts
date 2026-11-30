@@ -15,6 +15,14 @@ export async function createPayment(
   return response.data;
 }
 
+export async function approvePayment(id: string): Promise<PaymentDetail> {
+  const response = await apiClient<ApiResponse<PaymentDetail>>(
+    `/payments/${id}/approve`,
+    { method: "PATCH" },
+  );
+  return response.data;
+}
+
 export async function getPaymentById(id: string): Promise<PaymentDetail> {
   const response = await apiClient<ApiResponse<PaymentDetail>>(
     `/payments/${id}`,

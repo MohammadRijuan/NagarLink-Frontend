@@ -8,7 +8,7 @@ import type {
 } from "../types/work-request";
 
 interface WorkRequestListResponse {
-  data: CitizenWorkRequest[];
+  data: (CitizenWorkRequest & { citizen?: { name: string } })[];
   meta: WorkRequestPage["meta"];
 }
 
@@ -21,13 +21,16 @@ export async function getCitizenWorkRequests(
   });
 
   return {
-    data: response.data.map(({ id, title, status, createdAt, department }) => ({
-      id,
-      title,
-      status,
-      createdAt,
-      department: { name: department.name },
-    })),
+    data: response.data.map(
+      ({ id, title, status, createdAt, department, citizen }) => ({
+        id,
+        title,
+        status,
+        createdAt,
+        department: { name: department.name },
+        citizenName: citizen?.name,
+      }),
+    ),
     meta: response.meta,
   };
 }

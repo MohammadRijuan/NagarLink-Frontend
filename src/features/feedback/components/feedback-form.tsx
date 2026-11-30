@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { ApiError } from "@/lib/api/errors";
@@ -36,8 +37,14 @@ export function FeedbackForm({ assignmentId }: { assignmentId: string }) {
         createFeedback.mutate(
           { assignmentId, rating, comment: comment.trim() || undefined },
           {
-            onSuccess: () => setSubmitted(true),
-            onError: (mutationError) => setError(errorMessage(mutationError)),
+            onSuccess: () => {
+              setSubmitted(true);
+              toast.success("Thank you for your feedback.");
+            },
+            onError: (mutationError) => {
+              setError(errorMessage(mutationError));
+              toast.error(errorMessage(mutationError));
+            },
           },
         );
       }}

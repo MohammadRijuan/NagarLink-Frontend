@@ -20,6 +20,7 @@ export interface CitizenWorkRequest {
   department: {
     name: string;
   };
+  citizenName?: string;
 }
 
 export interface WorkRequestPage {
@@ -32,6 +33,13 @@ export interface WorkRequestPage {
   };
 }
 
+export interface WorkRequestStaffSummary {
+  id: string;
+  name: string;
+  division: string | null;
+  district: string | null;
+}
+
 export interface WorkRequestQuotation {
   id: string;
   proposedFee: string;
@@ -39,6 +47,7 @@ export interface WorkRequestQuotation {
   staffId: string;
   requestId: string;
   createdAt: string;
+  staff: WorkRequestStaffSummary;
 }
 
 export interface WorkRequestInvitation {
@@ -47,6 +56,7 @@ export interface WorkRequestInvitation {
   staffId: string;
   status: "REQUESTED" | "ACCEPTED" | "REJECTED";
   createdAt: string;
+  staff: WorkRequestStaffSummary;
 }
 
 export interface WorkRequestPayment {

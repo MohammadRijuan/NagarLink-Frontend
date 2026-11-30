@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { WorkRequestQuotation } from "@/features/work-requests/types/work-request";
 import { ApiError } from "@/lib/api/errors";
@@ -56,6 +57,16 @@ export function QuotationList({
           >
             <div>
               <p className="font-semibold text-foreground">
+                {quotation.staff.name}
+              </p>
+              {(quotation.staff.division || quotation.staff.district) && (
+                <p className="text-xs text-foreground-secondary">
+                  {[quotation.staff.district, quotation.staff.division]
+                    .filter(Boolean)
+                    .join(", ")}
+                </p>
+              )}
+              <p className="mt-1 font-semibold text-foreground">
                 {formatCurrency(quotation.proposedFee)}
               </p>
               <p className="text-xs text-foreground-secondary">
@@ -73,8 +84,14 @@ export function QuotationList({
                   setError(null);
                   setSelectingId(quotation.id);
                   selectQuotation.mutate(quotation.id, {
-                    onError: (mutationError) =>
-                      setError(errorMessage(mutationError)),
+                    onSuccess: () =>
+                      toast.success(
+                        "Quotation selected. You can now pay the advance.",
+                      ),
+                    onError: (mutationError) => {
+                      setError(errorMessage(mutationError));
+                      toast.error(errorMessage(mutationError));
+                    },
                   });
                 }}
                 variant="secondary"

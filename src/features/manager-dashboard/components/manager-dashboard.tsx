@@ -1,13 +1,31 @@
 "use client";
 
 import Link from "next/link";
+import { StatusBarChart } from "@/components/ui/status-bar-chart";
 import { useCurrentUser } from "@/features/auth/hooks/use-auth";
 import { ManagedInvitationsList } from "@/features/invitations/components/managed-invitations-list";
 import { useManagerWorkRequests } from "@/features/work-requests/hooks/use-work-requests";
 
+const STATUS_LABELS: Record<string, string> = {
+  PENDING: "Pending",
+  REQUESTED: "Requested",
+  CITIZEN_ACCEPTED: "Accepted",
+  ADVANCE_PAID: "In progress",
+  COMPLETED: "Completed",
+  REJECTED: "Rejected",
+  CITIZEN_DECLINED: "Declined",
+};
+
 export function ManagerDashboard() {
   const userQuery = useCurrentUser();
-  const requestsQuery = useManagerWorkRequests(1, 5);
+  const requestsQuery = useManagerWorkRequests(1, 100);
+
+  const chartData = Object.entries(STATUS_LABELS).map(([status, label]) => ({
+    label,
+    count:
+      requestsQuery.data?.data.filter((request) => request.status === status)
+        .length ?? 0,
+  }));
 
   return (
     <div className="space-y-8">
@@ -52,6 +70,15 @@ export function ManagerDashboard() {
             View assignments
           </Link>
         </article>
+      </section>
+
+      <section className="border border-border bg-surface p-5 sm:p-6">
+        <h2 className="font-display text-2xl tracking-tight text-foreground">
+          Requests by status
+        </h2>
+        <div className="mt-4">
+          <StatusBarChart data={chartData} />
+        </div>
       </section>
 
       <section>

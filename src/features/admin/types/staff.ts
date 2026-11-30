@@ -9,6 +9,8 @@ export interface StaffMember {
   name: string;
   email: string;
   phone: string | null;
+  division: string | null;
+  district: string | null;
   staffCategories: {
     category: { id: string; name: string; departmentId: string };
   }[];

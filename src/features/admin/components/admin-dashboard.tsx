@@ -5,10 +5,15 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { StatusBarChart } from "@/components/ui/status-bar-chart";
 import {
   useCreateCategory,
   useCreateDepartment,
+  useDeleteCategory,
+  useDeleteDepartment,
   useDepartments,
+  useUpdateCategory,
+  useUpdateDepartment,
 } from "@/features/departments/hooks/use-departments";
 import { ApiError } from "@/lib/api/errors";
 import { useAllStaff, useAssignStaffCategories } from "../hooks/use-staff";
@@ -22,11 +27,29 @@ function errorMessage(error: unknown): string {
 function DepartmentPanel() {
   const departmentsQuery = useDepartments();
   const createDepartment = useCreateDepartment();
+  const updateDepartment = useUpdateDepartment();
+  const deleteDepartment = useDeleteDepartment();
   const createCategory = useCreateCategory();
+  const updateCategory = useUpdateCategory();
+  const deleteCategory = useDeleteCategory();
   const [newDepartmentName, setNewDepartmentName] = useState("");
   const [categoryDrafts, setCategoryDrafts] = useState<Record<string, string>>(
     {},
   );
+  const [editingDepartmentId, setEditingDepartmentId] = useState<string | null>(
+    null,
+  );
+  const [departmentDraft, setDepartmentDraft] = useState("");
+  const [confirmDeleteDepartmentId, setConfirmDeleteDepartmentId] = useState<
+    string | null
+  >(null);
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(
+    null,
+  );
+  const [categoryEditDraft, setCategoryEditDraft] = useState("");
+  const [confirmDeleteCategoryId, setConfirmDeleteCategoryId] = useState<
+    string | null
+  >(null);
 
   return (
     <section className="space-y-5 border border-border bg-surface p-5 sm:p-6">
@@ -84,16 +107,201 @@ function DepartmentPanel() {
       <ul className="space-y-4">
         {departmentsQuery.data?.map((department) => (
           <li className="border border-border p-4" key={department.id}>
-            <p className="font-semibold text-foreground">{department.name}</p>
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {department.categories.map((category) => (
-                <li
-                  className="rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary"
-                  key={category.id}
+            {editingDepartmentId === department.id ? (
+              <form
+                className="flex flex-wrap gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const name = departmentDraft.trim();
+                  if (!name) return;
+                  updateDepartment.mutate(
+                    { id: department.id, name },
+                    {
+                      onSuccess: () => {
+                        setEditingDepartmentId(null);
+                        toast.success("Department renamed.");
+                      },
+                      onError: (error) => toast.error(errorMessage(error)),
+                    },
+                  );
+                }}
+              >
+                <Input
+                  aria-label="Department name"
+                  onChange={(event) => setDepartmentDraft(event.target.value)}
+                  value={departmentDraft}
+                />
+                <Button disabled={updateDepartment.isPending} type="submit">
+                  Save
+                </Button>
+                <Button
+                  onClick={() => setEditingDepartmentId(null)}
+                  type="button"
+                  variant="quiet"
                 >
-                  {category.name}
-                </li>
-              ))}
+                  Cancel
+                </Button>
+              </form>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="font-semibold text-foreground">
+                  {department.name}
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    onClick={() => {
+                      setEditingDepartmentId(department.id);
+                      setDepartmentDraft(department.name);
+                    }}
+                    variant="quiet"
+                  >
+                    Rename
+                  </Button>
+                  {confirmDeleteDepartmentId === department.id ? (
+                    <>
+                      <Button
+                        disabled={deleteDepartment.isPending}
+                        onClick={() =>
+                          deleteDepartment.mutate(department.id, {
+                            onSuccess: () => {
+                              toast.success("Department deleted.");
+                              setConfirmDeleteDepartmentId(null);
+                            },
+                            onError: (error) =>
+                              toast.error(errorMessage(error)),
+                          })
+                        }
+                        variant="secondary"
+                      >
+                        Confirm delete
+                      </Button>
+                      <Button
+                        onClick={() => setConfirmDeleteDepartmentId(null)}
+                        variant="quiet"
+                      >
+                        Cancel
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      onClick={() =>
+                        setConfirmDeleteDepartmentId(department.id)
+                      }
+                      variant="quiet"
+                    >
+                      Delete
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {department.categories.map((category) =>
+                editingCategoryId === category.id ? (
+                  <li key={category.id}>
+                    <form
+                      className="flex gap-1"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const name = categoryEditDraft.trim();
+                        if (!name) return;
+                        updateCategory.mutate(
+                          {
+                            id: category.id,
+                            name,
+                            departmentId: department.id,
+                          },
+                          {
+                            onSuccess: () => {
+                              setEditingCategoryId(null);
+                              toast.success("Category renamed.");
+                            },
+                            onError: (error) =>
+                              toast.error(errorMessage(error)),
+                          },
+                        );
+                      }}
+                    >
+                      <Input
+                        aria-label="Category name"
+                        className="h-9 py-1"
+                        onChange={(event) =>
+                          setCategoryEditDraft(event.target.value)
+                        }
+                        value={categoryEditDraft}
+                      />
+                      <Button
+                        className="h-9 px-2 py-1 text-xs"
+                        disabled={updateCategory.isPending}
+                        type="submit"
+                      >
+                        Save
+                      </Button>
+                      <Button
+                        className="h-9 px-2 py-1 text-xs"
+                        onClick={() => setEditingCategoryId(null)}
+                        type="button"
+                        variant="quiet"
+                      >
+                        Cancel
+                      </Button>
+                    </form>
+                  </li>
+                ) : (
+                  <li
+                    className="flex items-center gap-1 rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary"
+                    key={category.id}
+                  >
+                    {category.name}
+                    <button
+                      className="ml-1 text-primary/70 hover:text-primary"
+                      onClick={() => {
+                        setEditingCategoryId(category.id);
+                        setCategoryEditDraft(category.name);
+                      }}
+                      type="button"
+                    >
+                      Edit
+                    </button>
+                    {confirmDeleteCategoryId === category.id ? (
+                      <>
+                        <button
+                          className="text-danger"
+                          disabled={deleteCategory.isPending}
+                          onClick={() =>
+                            deleteCategory.mutate(category.id, {
+                              onSuccess: () => {
+                                toast.success("Category deleted.");
+                                setConfirmDeleteCategoryId(null);
+                              },
+                              onError: (error) =>
+                                toast.error(errorMessage(error)),
+                            })
+                          }
+                          type="button"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          className="text-primary/70"
+                          onClick={() => setConfirmDeleteCategoryId(null)}
+                          type="button"
+                        >
+                          ✕
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        className="text-primary/70 hover:text-primary"
+                        onClick={() => setConfirmDeleteCategoryId(category.id)}
+                        type="button"
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </li>
+                ),
+              )}
               {department.categories.length === 0 && (
                 <li className="text-xs text-foreground-secondary">
                   No categories yet
@@ -263,6 +471,25 @@ function StaffCategoryPanel() {
   );
 }
 
+function CategoriesChart() {
+  const departmentsQuery = useDepartments();
+  const data = (departmentsQuery.data ?? []).map((department) => ({
+    label: department.name,
+    count: department.categories.length,
+  }));
+
+  return (
+    <section className="border border-border bg-surface p-5 sm:p-6">
+      <h2 className="font-display text-2xl tracking-tight text-foreground">
+        Categories per department
+      </h2>
+      <div className="mt-4">
+        <StatusBarChart data={data} />
+      </div>
+    </section>
+  );
+}
+
 export function AdminDashboard() {
   return (
     <div className="space-y-8">
@@ -281,6 +508,7 @@ export function AdminDashboard() {
           the citizen, manager and staff workflows.
         </p>
       </section>
+      <CategoriesChart />
       <DepartmentPanel />
       <StaffCategoryPanel />
     </div>

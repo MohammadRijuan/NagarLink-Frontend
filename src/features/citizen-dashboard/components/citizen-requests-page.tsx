@@ -1,16 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { WorkRequestList } from "@/features/work-requests/components/work-request-list";
+import { WorkRequestTable } from "@/features/work-requests/components/work-request-table";
 import { useCitizenWorkRequests } from "@/features/work-requests/hooks/use-work-requests";
 
-const REQUESTS_PER_PAGE = 10;
-
 export function CitizenRequestsPage() {
-  const [page, setPage] = useState(1);
-  const requestQuery = useCitizenWorkRequests(page, REQUESTS_PER_PAGE);
-  const pagination = requestQuery.data?.meta;
+  const requestQuery = useCitizenWorkRequests(1, 100);
 
   return (
     <div className="space-y-6">
@@ -30,48 +24,14 @@ export function CitizenRequestsPage() {
         </p>
       </section>
 
-      {pagination && (
-        <p className="text-sm text-foreground-secondary" aria-live="polite">
-          {pagination.total.toLocaleString("en")}{" "}
-          {pagination.total === 1 ? "request" : "requests"}
-        </p>
-      )}
-
-      <WorkRequestList
+      <WorkRequestTable
+        detailHrefBase="/citizen/requests/view"
         emptyDescription="When you submit a service request, it will appear here."
-        emptyTitle="No service requests yet"
         error={requestQuery.error}
         isError={requestQuery.isError}
-        isFetching={requestQuery.isFetching}
         isPending={requestQuery.isPending}
-        onRetry={() => void requestQuery.refetch()}
         requests={requestQuery.data?.data}
       />
-
-      {pagination && pagination.totalPages > 1 && (
-        <nav
-          aria-label="Service request pages"
-          className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"
-        >
-          <Button
-            disabled={page <= 1 || requestQuery.isFetching}
-            onClick={() => setPage((currentPage) => currentPage - 1)}
-            variant="secondary"
-          >
-            Previous
-          </Button>
-          <p aria-live="polite" className="text-sm text-foreground-secondary">
-            Page {page} of {pagination.totalPages}
-          </p>
-          <Button
-            disabled={page >= pagination.totalPages || requestQuery.isFetching}
-            onClick={() => setPage((currentPage) => currentPage + 1)}
-            variant="secondary"
-          >
-            Next
-          </Button>
-        </nav>
-      )}
     </div>
   );
 }

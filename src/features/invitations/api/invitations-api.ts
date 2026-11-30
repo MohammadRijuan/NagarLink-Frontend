@@ -46,6 +46,12 @@ export async function respondToInvitation(
   });
 }
 
+export async function cancelInvitation(id: string): Promise<void> {
+  await apiClient<ApiResponse<unknown>>(`/staff-invitation/${id}`, {
+    method: "DELETE",
+  });
+}
+
 export async function createInvitation(
   payload: CreateInvitationValues,
 ): Promise<void> {

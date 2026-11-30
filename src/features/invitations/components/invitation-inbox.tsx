@@ -1,17 +1,40 @@
 "use client";
 
 import Link from "next/link";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableEmpty,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tabs, TabsList, TabsPanel, TabsTrigger } from "@/components/ui/tabs";
 import { useMyInvitations } from "../hooks/use-invitations";
-import type { InvitationStatus } from "../types/invitation";
+import type { InvitationStatus, MyInvitation } from "../types/invitation";
 
-const statusStyles: Record<InvitationStatus, string> = {
-  REQUESTED: "bg-amber/10 text-amber",
-  ACCEPTED: "bg-primary-soft text-primary",
-  REJECTED: "bg-danger/10 text-danger",
+const STATUS_BADGE: Record<InvitationStatus, BadgeVariant> = {
+  REQUESTED: "warning",
+  ACCEPTED: "primary",
+  REJECTED: "danger",
 };
 
+const TABS: { key: InvitationStatus | "all"; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "REQUESTED", label: "Pending" },
+  { key: "ACCEPTED", label: "Accepted" },
+  { key: "REJECTED", label: "Declined" },
+];
+
+function rowsFor(invitations: MyInvitation[], key: InvitationStatus | "all") {
+  if (key === "all") return invitations;
+  return invitations.filter((invitation) => invitation.status === key);
+}
+
 export function InvitationInbox() {
-  const invitationsQuery = useMyInvitations(1, 20);
+  const invitationsQuery = useMyInvitations(1, 100);
 
   if (invitationsQuery.isPending) {
     return (
@@ -43,35 +66,63 @@ export function InvitationInbox() {
   }
 
   return (
-    <ul className="space-y-3">
-      {invitations.map((invitation) => (
-        <li
-          className="flex flex-wrap items-center justify-between gap-3 border border-border bg-surface p-5"
-          key={invitation.id}
-        >
-          <div className="min-w-0">
-            <p className="font-semibold text-foreground">
-              {invitation.request.title}
-            </p>
-            <p className="text-sm text-foreground-secondary">
-              {invitation.request.department.name}
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <span
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${statusStyles[invitation.status]}`}
-            >
-              {invitation.status.toLowerCase()}
-            </span>
-            <Link
-              className="font-semibold text-primary underline-offset-4 hover:underline"
-              href={`/staff/invitations/view?id=${invitation.id}`}
-            >
-              View
-            </Link>
-          </div>
-        </li>
-      ))}
-    </ul>
+    <Tabs defaultValue="all">
+      <TabsList aria-label="Filter invitations by status">
+        {TABS.map((tab) => (
+          <TabsTrigger key={tab.key} value={tab.key}>
+            {tab.label} ({rowsFor(invitations, tab.key).length})
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {TABS.map((tab) => {
+        const rows = rowsFor(invitations, tab.key);
+        return (
+          <TabsPanel key={tab.key} value={tab.key}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Request</TableHead>
+                  <TableHead>Department</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>
+                    <span className="sr-only">View</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.length === 0 && (
+                  <TableEmpty colSpan={4}>
+                    No invitations in this group.
+                  </TableEmpty>
+                )}
+                {rows.map((invitation) => (
+                  <TableRow key={invitation.id}>
+                    <TableCell className="font-semibold">
+                      {invitation.request.title}
+                    </TableCell>
+                    <TableCell className="text-foreground-secondary">
+                      {invitation.request.department.name}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={STATUS_BADGE[invitation.status]}>
+                        {invitation.status.toLowerCase()}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Link
+                        className="font-semibold text-primary underline-offset-4 hover:underline"
+                        href={`/staff/invitations/view?id=${invitation.id}`}
+                      >
+                        View
+                      </Link>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TabsPanel>
+        );
+      })}
+    </Tabs>
   );
 }

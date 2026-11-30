@@ -5,7 +5,10 @@ import {
   LayoutDashboard,
   Mail,
   PlusCircle,
+  Receipt,
   Settings,
+  UserPlus,
+  Users,
 } from "lucide-react";
 import { ROLE_DASHBOARD_ROUTES, type UserRole } from "@/lib/auth/roles";
 
@@ -30,6 +33,21 @@ export const DASHBOARD_NAVIGATION: Record<
       icon: Settings,
       label: "Platform setup",
     },
+    {
+      href: "/admin/staff-applications",
+      icon: UserPlus,
+      label: "Staff applications",
+    },
+    {
+      href: "/admin/quotations",
+      icon: Receipt,
+      label: "Quotations",
+    },
+    {
+      href: "/admin/users",
+      icon: Users,
+      label: "Users",
+    },
   ],
   MANAGER: [
     {
@@ -41,6 +59,16 @@ export const DASHBOARD_NAVIGATION: Record<
       href: "/manager/requests",
       icon: FileText,
       label: "Service requests",
+    },
+    {
+      href: "/manager/staff-applications",
+      icon: UserPlus,
+      label: "Staff applications",
+    },
+    {
+      href: "/manager/quotations",
+      icon: Receipt,
+      label: "Quotations",
     },
     {
       href: "/manager/assignments",
@@ -85,6 +113,11 @@ export const DASHBOARD_NAVIGATION: Record<
       href: "/citizen/assignments",
       icon: ClipboardList,
       label: "My assignments",
+    },
+    {
+      href: "/citizen/apply-staff",
+      icon: UserPlus,
+      label: "Become staff",
     },
   ],
 };

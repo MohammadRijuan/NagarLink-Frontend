@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useCurrentUser } from "@/features/auth/hooks/use-auth";
 import { FeedbackForm } from "@/features/feedback/components/feedback-form";
@@ -150,12 +151,15 @@ export function AssignmentDetail({ id }: { id: string }) {
                 if (!file) return;
                 setError(null);
                 uploadAttachment.mutate(file, {
-                  onError: (mutationError) =>
-                    setError(errorMessage(mutationError)),
+                  onError: (mutationError) => {
+                    setError(errorMessage(mutationError));
+                    toast.error(errorMessage(mutationError));
+                  },
                   onSuccess: () => {
                     if (fileInputRef.current) {
                       fileInputRef.current.value = "";
                     }
+                    toast.success("Attachment uploaded.");
                   },
                 });
               }}
@@ -177,8 +181,11 @@ export function AssignmentDetail({ id }: { id: string }) {
             }
             onClick={() =>
               submitCompletion.mutate(undefined, {
-                onError: (mutationError) =>
-                  setError(errorMessage(mutationError)),
+                onSuccess: () => toast.success("Submitted for review."),
+                onError: (mutationError) => {
+                  setError(errorMessage(mutationError));
+                  toast.error(errorMessage(mutationError));
+                },
               })
             }
           >
@@ -204,8 +211,11 @@ export function AssignmentDetail({ id }: { id: string }) {
               disabled={reviewCompletion.isPending}
               onClick={() =>
                 reviewCompletion.mutate("COMPLETED", {
-                  onError: (mutationError) =>
-                    setError(errorMessage(mutationError)),
+                  onSuccess: () => toast.success("Completion approved."),
+                  onError: (mutationError) => {
+                    setError(errorMessage(mutationError));
+                    toast.error(errorMessage(mutationError));
+                  },
                 })
               }
             >
@@ -215,8 +225,12 @@ export function AssignmentDetail({ id }: { id: string }) {
               disabled={reviewCompletion.isPending}
               onClick={() =>
                 reviewCompletion.mutate("ONGOING", {
-                  onError: (mutationError) =>
-                    setError(errorMessage(mutationError)),
+                  onSuccess: () =>
+                    toast.success("Sent back to the staff member."),
+                  onError: (mutationError) => {
+                    setError(errorMessage(mutationError));
+                    toast.error(errorMessage(mutationError));
+                  },
                 })
               }
               variant="secondary"

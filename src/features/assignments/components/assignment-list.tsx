@@ -1,15 +1,39 @@
 "use client";
 
 import Link from "next/link";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableEmpty,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tabs, TabsList, TabsPanel, TabsTrigger } from "@/components/ui/tabs";
 import { useMyAssignments } from "../hooks/use-assignments";
-import type { AssignmentStatus } from "../types/assignment";
+import type { Assignment, AssignmentStatus } from "../types/assignment";
 
-const statusStyles: Record<AssignmentStatus, string> = {
-  ONGOING: "bg-amber/10 text-amber",
-  COMPLETION_SUBMITTED: "bg-primary-soft text-primary",
-  COMPLETED: "bg-success/10 text-success",
-  CANCELLED: "bg-danger/10 text-danger",
+const STATUS_BADGE: Record<AssignmentStatus, BadgeVariant> = {
+  ONGOING: "warning",
+  COMPLETION_SUBMITTED: "primary",
+  COMPLETED: "success",
+  CANCELLED: "danger",
 };
+
+const TABS: { key: AssignmentStatus | "all"; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "ONGOING", label: "Ongoing" },
+  { key: "COMPLETION_SUBMITTED", label: "Submitted for review" },
+  { key: "COMPLETED", label: "Completed" },
+  { key: "CANCELLED", label: "Cancelled" },
+];
+
+function rowsFor(assignments: Assignment[], key: AssignmentStatus | "all") {
+  if (key === "all") return assignments;
+  return assignments.filter((assignment) => assignment.status === key);
+}
 
 export function AssignmentList({ basePath }: { basePath: string }) {
   const assignmentsQuery = useMyAssignments();
@@ -42,36 +66,66 @@ export function AssignmentList({ basePath }: { basePath: string }) {
     );
   }
 
+  const assignments = assignmentsQuery.data;
+
   return (
-    <ul className="space-y-3">
-      {assignmentsQuery.data.map((assignment) => (
-        <li
-          className="flex flex-wrap items-center justify-between gap-3 border border-border bg-surface p-5"
-          key={assignment.id}
-        >
-          <div className="min-w-0">
-            <p className="font-semibold text-foreground">
-              {assignment.request.title}
-            </p>
-            <p className="text-sm text-foreground-secondary">
-              {assignment.request.city}
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <span
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${statusStyles[assignment.status]}`}
-            >
-              {assignment.status.replace("_", " ").toLowerCase()}
-            </span>
-            <Link
-              className="font-semibold text-primary underline-offset-4 hover:underline"
-              href={`${basePath}?id=${assignment.id}`}
-            >
-              View
-            </Link>
-          </div>
-        </li>
-      ))}
-    </ul>
+    <Tabs defaultValue="all">
+      <TabsList aria-label="Filter assignments by status">
+        {TABS.map((tab) => (
+          <TabsTrigger key={tab.key} value={tab.key}>
+            {tab.label} ({rowsFor(assignments, tab.key).length})
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {TABS.map((tab) => {
+        const rows = rowsFor(assignments, tab.key);
+        return (
+          <TabsPanel key={tab.key} value={tab.key}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Request</TableHead>
+                  <TableHead>Location</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>
+                    <span className="sr-only">View</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.length === 0 && (
+                  <TableEmpty colSpan={4}>
+                    No assignments in this group.
+                  </TableEmpty>
+                )}
+                {rows.map((assignment) => (
+                  <TableRow key={assignment.id}>
+                    <TableCell className="font-semibold">
+                      {assignment.request.title}
+                    </TableCell>
+                    <TableCell className="text-foreground-secondary">
+                      {assignment.request.city}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={STATUS_BADGE[assignment.status]}>
+                        {assignment.status.replace("_", " ").toLowerCase()}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Link
+                        className="font-semibold text-primary underline-offset-4 hover:underline"
+                        href={`${basePath}?id=${assignment.id}`}
+                      >
+                        View
+                      </Link>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TabsPanel>
+        );
+      })}
+    </Tabs>
   );
 }

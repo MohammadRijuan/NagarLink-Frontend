@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/query-keys";
 import {
+  cancelInvitation,
   createInvitation,
   getInvitationById,
   getManagedInvitations,
@@ -39,6 +40,18 @@ export function useRespondToInvitation(id: string) {
       status: "ACCEPTED" | "REJECTED";
       responseNote?: string;
     }) => respondToInvitation(id, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.invitations.all,
+      });
+    },
+  });
+}
+
+export function useCancelInvitation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: cancelInvitation,
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.invitations.all,

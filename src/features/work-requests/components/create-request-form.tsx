@@ -3,6 +3,7 @@
 import { useForm } from "@tanstack/react-form";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
@@ -39,9 +40,11 @@ export function CreateRequestForm() {
       setServerError(null);
       try {
         const created = await createRequest.mutateAsync(value);
+        toast.success("Request submitted.");
         router.push(`/citizen/requests/view?id=${created.id}`);
       } catch (error) {
         setServerError(errorMessage(error));
+        toast.error(errorMessage(error));
       }
     },
   });

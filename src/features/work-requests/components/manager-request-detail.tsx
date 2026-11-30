@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { InviteStaffForm } from "@/features/invitations/components/invite-staff-form";
+import { useApprovePayment } from "@/features/payments/hooks/use-payments";
 import { ApiError } from "@/lib/api/errors";
 import {
   useRejectWorkRequest,
@@ -16,9 +18,27 @@ function errorMessage(error: unknown): string {
     : "This action could not be completed. Please try again.";
 }
 
+function formatCurrency(value: string): string {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return value;
+  return new Intl.NumberFormat("en-BD", {
+    style: "currency",
+    currency: "BDT",
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+function staffLocation(staff: {
+  division: string | null;
+  district: string | null;
+}) {
+  return [staff.district, staff.division].filter(Boolean).join(", ");
+}
+
 export function ManagerRequestDetail({ id }: { id: string }) {
   const requestQuery = useWorkRequest(id);
   const rejectRequest = useRejectWorkRequest(id);
+  const approvePayment = useApprovePayment(id);
   const [rejectionReason, setRejectionReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [showReject, setShowReject] = useState(false);
@@ -71,6 +91,7 @@ export function ManagerRequestDetail({ id }: { id: string }) {
           <h2 className="font-semibold text-foreground">Invite staff</h2>
           <InviteStaffForm
             departmentId={request.department.id}
+            division={request.division}
             invitedStaffIds={request.staffInvitations.map(
               (item) => item.staffId,
             )}
@@ -82,10 +103,24 @@ export function ManagerRequestDetail({ id }: { id: string }) {
       {request.staffInvitations.length > 0 && (
         <section className="space-y-3 border border-border bg-surface p-6">
           <h2 className="font-semibold text-foreground">Invitations sent</h2>
-          <ul className="space-y-2 text-sm text-foreground-secondary">
+          <ul className="space-y-2 text-sm">
             {request.staffInvitations.map((invitation) => (
-              <li key={invitation.id}>
-                Status: {invitation.status.toLowerCase()}
+              <li
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2 last:border-0 last:pb-0"
+                key={invitation.id}
+              >
+                <span className="text-foreground">
+                  {invitation.staff.name}
+                  {staffLocation(invitation.staff) && (
+                    <span className="text-foreground-secondary">
+                      {" "}
+                      · {staffLocation(invitation.staff)}
+                    </span>
+                  )}
+                </span>
+                <span className="text-foreground-secondary">
+                  {invitation.status.toLowerCase()}
+                </span>
               </li>
             ))}
           </ul>
@@ -95,10 +130,59 @@ export function ManagerRequestDetail({ id }: { id: string }) {
       {request.quotations.length > 0 && (
         <section className="space-y-3 border border-border bg-surface p-6">
           <h2 className="font-semibold text-foreground">Quotations</h2>
-          <ul className="space-y-2 text-sm text-foreground-secondary">
+          <ul className="space-y-2 text-sm">
             {request.quotations.map((quotation) => (
-              <li key={quotation.id}>
-                {quotation.proposedFee} — {quotation.status.toLowerCase()}
+              <li
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2 last:border-0 last:pb-0"
+                key={quotation.id}
+              >
+                <span className="text-foreground">
+                  {quotation.staff.name}
+                  {staffLocation(quotation.staff) && (
+                    <span className="text-foreground-secondary">
+                      {" "}
+                      · {staffLocation(quotation.staff)}
+                    </span>
+                  )}
+                </span>
+                <span className="text-foreground-secondary">
+                  {formatCurrency(quotation.proposedFee)} —{" "}
+                  {quotation.status.toLowerCase()}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {request.payments.length > 0 && (
+        <section className="space-y-3 border border-border bg-surface p-6">
+          <h2 className="font-semibold text-foreground">Payments</h2>
+          <ul className="space-y-2 text-sm">
+            {request.payments.map((payment) => (
+              <li
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-2 last:border-0 last:pb-0"
+                key={payment.id}
+              >
+                <span className="text-foreground">
+                  {formatCurrency(payment.amount)} —{" "}
+                  {payment.status.toLowerCase()}
+                </span>
+                {payment.status === "PENDING" && (
+                  <Button
+                    disabled={approvePayment.isPending}
+                    onClick={() =>
+                      approvePayment.mutate(payment.id, {
+                        onSuccess: () => toast.success("Payment approved."),
+                        onError: (mutationError) =>
+                          toast.error(errorMessage(mutationError)),
+                      })
+                    }
+                    variant="secondary"
+                  >
+                    Approve payment
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
@@ -132,8 +216,11 @@ export function ManagerRequestDetail({ id }: { id: string }) {
                   onClick={() => {
                     setError(null);
                     rejectRequest.mutate(rejectionReason, {
-                      onError: (mutationError) =>
-                        setError(errorMessage(mutationError)),
+                      onSuccess: () => toast.success("Request rejected."),
+                      onError: (mutationError) => {
+                        setError(errorMessage(mutationError));
+                        toast.error(errorMessage(mutationError));
+                      },
                     });
                   }}
                   variant="secondary"

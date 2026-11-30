@@ -1,17 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { WorkRequestStatus } from "@/features/work-requests/components/work-request-list";
+import { WorkRequestTable } from "@/features/work-requests/components/work-request-table";
 import { useManagerWorkRequests } from "@/features/work-requests/hooks/use-work-requests";
 
-const REQUESTS_PER_PAGE = 10;
-
 export function ManagerRequestsPage() {
-  const [page, setPage] = useState(1);
-  const requestQuery = useManagerWorkRequests(page, REQUESTS_PER_PAGE);
-  const pagination = requestQuery.data?.meta;
+  const requestQuery = useManagerWorkRequests(1, 100);
 
   return (
     <div className="space-y-6">
@@ -28,68 +21,15 @@ export function ManagerRequestsPage() {
         </p>
       </section>
 
-      {requestQuery.isPending && (
-        <p className="text-sm text-foreground-secondary">Loading requests…</p>
-      )}
-      {requestQuery.isError && (
-        <p className="text-sm text-danger">
-          We could not load requests. Please try again.
-        </p>
-      )}
-      {requestQuery.isSuccess && requestQuery.data.data.length === 0 && (
-        <section className="border border-border bg-surface p-6">
-          <p className="text-sm text-foreground-secondary">
-            No service requests have been submitted yet.
-          </p>
-        </section>
-      )}
-
-      <ul className="space-y-3">
-        {requestQuery.data?.data.map((request) => (
-          <li
-            className="flex flex-wrap items-center justify-between gap-3 border border-border bg-surface p-5"
-            key={request.id}
-          >
-            <div className="min-w-0">
-              <p className="font-semibold text-foreground">{request.title}</p>
-              <p className="text-sm text-foreground-secondary">
-                {request.department.name}
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <WorkRequestStatus status={request.status} />
-              <Link
-                className="font-semibold text-primary underline-offset-4 hover:underline"
-                href={`/manager/requests/view?id=${request.id}`}
-              >
-                Review
-              </Link>
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      {pagination && pagination.totalPages > 1 && (
-        <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-          <Button
-            disabled={page <= 1 || requestQuery.isFetching}
-            onClick={() => setPage((current) => current - 1)}
-            variant="secondary"
-          >
-            Previous
-          </Button>
-          <p className="text-sm text-foreground-secondary">
-            Page {page} of {pagination.totalPages}
-          </p>
-          <Button
-            disabled={page >= pagination.totalPages || requestQuery.isFetching}
-            onClick={() => setPage((current) => current + 1)}
-            variant="secondary"
-          >
-            Next
-          </Button>
-        </nav>
-      )}
+      <WorkRequestTable
+        citizenColumn
+        detailHrefBase="/manager/requests/view"
+        emptyDescription="No service requests match this filter."
+        error={requestQuery.error}
+        isError={requestQuery.isError}
+        isPending={requestQuery.isPending}
+        requests={requestQuery.data?.data}
+      />
     </div>
   );
 }
