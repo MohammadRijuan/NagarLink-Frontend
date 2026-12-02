@@ -1,0 +1,333 @@
+"use client";
+
+import { useForm } from "@tanstack/react-form";
+import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
+import { ApiClientError } from "@/api/client";
+import { AuthGuard } from "@/components/auth/auth-guard";
+import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import { DeleteConfirmationDialog } from "@/components/shared/delete-confirmation-dialog";
+import { EditDialog } from "@/components/shared/edit-dialog";
+import { ErrorState } from "@/components/shared/error-state";
+import { FormField } from "@/components/shared/form-field";
+import { LoadingState } from "@/components/shared/loading-state";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  useDeleteWorkRequest,
+  useUpdateWorkRequest,
+  useWorkRequest,
+} from "@/hooks/use-work-request";
+import { citizenRoutes } from "@/routes/citizen";
+import {
+  getDashboardNavigation,
+  getDashboardRoleConfig,
+} from "@/routes/dashboard";
+import { updateWorkRequestSchema } from "@/validations/work-request";
+import {
+  deleteErrorMessage,
+  WorkRequestStatusBadge,
+} from "./work-request-status";
+
+export function WorkRequestDetailPage({ id }: { id: string }) {
+  const router = useRouter();
+  const query = useWorkRequest(id);
+  const updateMutation = useUpdateWorkRequest(id);
+  const deleteMutation = useDeleteWorkRequest();
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [serverError, setServerError] = useState("");
+  const request = query.data?.data;
+  const roleConfig = getDashboardRoleConfig("CITIZEN");
+
+  const form = useForm({
+    defaultValues: {
+      title: request?.title ?? "",
+      description: request?.description ?? "",
+      division: request?.division ?? "",
+      city: request?.city ?? "",
+      postalCode: request?.postalCode ?? "",
+      phone: request?.phone ?? "",
+    },
+    onSubmit: async ({ value }) => {
+      setServerError("");
+      const parsed = updateWorkRequestSchema.safeParse(value);
+      if (!parsed.success) {
+        setServerError(
+          parsed.error.issues[0]?.message ?? "Check the form values.",
+        );
+        return;
+      }
+      try {
+        await updateMutation.mutateAsync(parsed.data);
+        toast.success("Work request updated.");
+        setEditing(false);
+      } catch (error) {
+        const message =
+          error instanceof Error
+            ? error.message
+            : "Could not update the work request.";
+        setServerError(message);
+        toast.error(message);
+      }
+    },
+  });
+
+  const openEdit = () => {
+    if (!request) return;
+    setServerError("");
+    form.reset({
+      title: request.title,
+      description: request.description,
+      division: request.division,
+      city: request.city,
+      postalCode: request.postalCode,
+      phone: request.phone ?? "",
+    });
+    setEditing(true);
+  };
+
+  const confirmDelete = async () => {
+    try {
+      await deleteMutation.mutateAsync(id);
+      toast.success("Work request deleted.");
+      router.replace(citizenRoutes.workRequests);
+    } catch (error) {
+      const message =
+        error instanceof ApiClientError
+          ? deleteErrorMessage(error.statusCode, error.message)
+          : error instanceof Error
+            ? error.message
+            : "Could not delete the work request.";
+      toast.error(message);
+    }
+  };
+
+  return (
+    <AuthGuard allowedRoles={["CITIZEN"]}>
+      <DashboardShell
+        title="Work request details"
+        roleLabel={roleConfig.roleLabel}
+        navigation={getDashboardNavigation("CITIZEN")}
+      >
+        <div className="mx-auto max-w-5xl">
+          <Link
+            href={citizenRoutes.workRequests}
+            className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Back to work requests
+          </Link>
+
+          {query.isLoading ? (
+            <div className="mt-6">
+              <LoadingState label="Loading work request..." />
+            </div>
+          ) : query.isError ? (
+            <div className="mt-6">
+              <ErrorState
+                title="Could not load the work request"
+                description={
+                  query.error instanceof Error
+                    ? query.error.message
+                    : "Try loading this request again."
+                }
+                onRetry={() => void query.refetch()}
+              />
+            </div>
+          ) : !request ? (
+            <div className="mt-6 rounded-lg border border-border bg-surface p-6">
+              <h1 className="font-heading text-xl font-semibold">
+                Work request not found
+              </h1>
+            </div>
+          ) : (
+            <>
+              <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-secondary">
+                    Work request
+                  </p>
+                  <h1 className="mt-2 font-heading text-2xl font-semibold text-foreground sm:text-3xl">
+                    {request.title}
+                  </h1>
+                  <div className="mt-3">
+                    <WorkRequestStatusBadge status={request.status} />
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" onClick={openEdit}>
+                    <Pencil className="size-4" aria-hidden="true" />
+                    Edit
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    onClick={() => setDeleting(true)}
+                    disabled={request.status !== "PENDING"}
+                    title={
+                      request.status !== "PENDING"
+                        ? "Only PENDING work requests can be deleted."
+                        : undefined
+                    }
+                  >
+                    <Trash2 className="size-4" aria-hidden="true" />
+                    Delete
+                  </Button>
+                </div>
+              </div>
+
+              {request.rejectionReason ? (
+                <output className="mt-6 rounded-lg border border-destructive/20 bg-destructive/5 p-4">
+                  <p className="text-sm font-semibold text-destructive">
+                    Rejection or manager information
+                  </p>
+                  <p className="mt-1 text-sm text-foreground">
+                    {request.rejectionReason}
+                  </p>
+                </output>
+              ) : null}
+
+              <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+                <section className="rounded-lg border border-border bg-surface p-5">
+                  <h2 className="font-heading text-lg font-semibold">
+                    Request description
+                  </h2>
+                  <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
+                    {request.description}
+                  </p>
+                </section>
+                <aside className="space-y-4 rounded-lg border border-border bg-surface p-5">
+                  <DetailItem
+                    label="Department"
+                    value={request.department.name}
+                  />
+                  <DetailItem label="Division" value={request.division} />
+                  <DetailItem label="City" value={request.city} />
+                  <DetailItem label="Address" value={request.address} />
+                  <DetailItem label="Postal code" value={request.postalCode} />
+                  <DetailItem label="Phone" value={request.phone} />
+                </aside>
+              </div>
+            </>
+          )}
+        </div>
+
+        <EditDialog
+          open={editing}
+          onOpenChange={setEditing}
+          title="Edit work request"
+          description="You can update the documented editable fields."
+          pending={updateMutation.isPending}
+          onSubmit={() => void form.handleSubmit()}
+        >
+          {serverError ? (
+            <p
+              className="mb-4 rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+              role="alert"
+            >
+              {serverError}
+            </p>
+          ) : null}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <form.Field name="title">
+              {(field) => (
+                <FormField label="Title" htmlFor="detail-edit-title">
+                  <Input
+                    id="detail-edit-title"
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+            <form.Field name="division">
+              {(field) => (
+                <FormField label="Division" htmlFor="detail-edit-division">
+                  <Input
+                    id="detail-edit-division"
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+            <form.Field name="city">
+              {(field) => (
+                <FormField label="City" htmlFor="detail-edit-city">
+                  <Input
+                    id="detail-edit-city"
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+            <form.Field name="postalCode">
+              {(field) => (
+                <FormField label="Postal code" htmlFor="detail-edit-postal">
+                  <Input
+                    id="detail-edit-postal"
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+            <form.Field name="phone">
+              {(field) => (
+                <FormField label="Phone" htmlFor="detail-edit-phone">
+                  <Input
+                    id="detail-edit-phone"
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+            <form.Field name="description">
+              {(field) => (
+                <FormField
+                  className="sm:col-span-2"
+                  label="Description"
+                  htmlFor="detail-edit-description"
+                >
+                  <Textarea
+                    id="detail-edit-description"
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    rows={5}
+                  />
+                </FormField>
+              )}
+            </form.Field>
+          </div>
+        </EditDialog>
+
+        {request ? (
+          <DeleteConfirmationDialog
+            open={deleting}
+            onOpenChange={setDeleting}
+            recordName={request.title}
+            onConfirm={() => void confirmDelete()}
+            pending={deleteMutation.isPending}
+          />
+        ) : null}
+      </DashboardShell>
+    </AuthGuard>
+  );
+}
+
+function DetailItem({ label, value }: { label: string; value?: string }) {
+  return (
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        {label}
+      </p>
+      <p className="mt-1 text-sm text-foreground">{value || "Not provided"}</p>
+    </div>
+  );
+}

@@ -1,0 +1,77 @@
+"use client";
+
+import type { LucideIcon } from "lucide-react";
+import { ArrowUpRight, LayoutDashboard, Search } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { DashboardNavigationItem } from "@/types/dashboard";
+import { cn } from "@/utils/cn";
+
+const navigationIcons: Record<DashboardNavigationItem["icon"], LucideIcon> = {
+  overview: LayoutDashboard,
+  marketplace: Search,
+};
+
+export function DashboardSidebar({
+  navigation,
+  roleLabel,
+  onNavigate,
+  id,
+}: {
+  navigation: DashboardNavigationItem[];
+  roleLabel: string;
+  onNavigate?: () => void;
+  id?: string;
+}) {
+  const pathname = usePathname();
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="border-b border-border px-5 py-4">
+        <Link
+          href="/dashboard"
+          className="font-heading text-lg font-semibold text-foreground"
+          onClick={onNavigate}
+        >
+          NagarLink
+        </Link>
+        <p className="mt-1 text-xs font-medium text-muted-foreground">
+          {roleLabel} workspace
+        </p>
+      </div>
+      <nav
+        className="flex-1 space-y-1 p-3"
+        aria-label={`${roleLabel} dashboard navigation`}
+        id={id}
+      >
+        {navigation.map((item) => {
+          const active =
+            item.kind === "dashboard" &&
+            (pathname === item.href || pathname.startsWith(`${item.href}/`));
+          const Icon = navigationIcons[item.icon];
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                active
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+              aria-current={active ? "page" : undefined}
+              onClick={onNavigate}
+            >
+              <Icon className="size-4" aria-hidden="true" />
+              {item.label}
+              {item.kind === "public" ? (
+                <ArrowUpRight className="ml-auto size-4" aria-hidden="true" />
+              ) : null}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

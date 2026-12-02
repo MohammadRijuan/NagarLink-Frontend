@@ -7,7 +7,18 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!node_modules", "!.next", "!dist", "!build"]
+    "includes": [
+      "src/**",
+      "package.json",
+      "postcss.config.mjs",
+      "next.config.ts",
+      "tsconfig.json",
+      "biome.json",
+      "!node_modules",
+      "!dist",
+      "!build",
+      "!.next"
+    ]
   },
   "formatter": {
     "enabled": true,

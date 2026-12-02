@@ -1,11 +1,12 @@
-import { PaymentResult } from "@/features/payments/components/payment-result";
-
-export default function PaymentCancelledPage() {
+export default function PaymentCancelledFoundationPage() {
   return (
-    <PaymentResult
-      description="You cancelled the payment before it was completed. You can return to your request and try again whenever you are ready."
-      title="Payment cancelled"
-      tone="pending"
-    />
+    <div>
+      <p className="text-sm font-semibold text-warning">Payment return route</p>
+      <h1 className="mt-2 font-heading text-2xl font-semibold">Cancelled</h1>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Provider callbacks remain backend-owned. Status reconciliation begins in
+        Phase 8.
+      </p>
+    </div>
   );
 }

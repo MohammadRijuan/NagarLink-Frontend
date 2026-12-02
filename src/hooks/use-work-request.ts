@@ -1,0 +1,71 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  createWorkRequest,
+  deleteWorkRequest,
+  getWorkRequest,
+  listWorkRequests,
+  updateWorkRequest,
+} from "@/api/work-request.api";
+import type {
+  UpdateWorkRequestPayload,
+  WorkRequestListQuery,
+} from "@/types/work-request";
+
+export const workRequestKeys = {
+  all: ["work-requests"] as const,
+  lists: () => [...workRequestKeys.all, "list"] as const,
+  list: (query: WorkRequestListQuery) =>
+    [...workRequestKeys.lists(), query] as const,
+  details: () => [...workRequestKeys.all, "detail"] as const,
+  detail: (id: string) => [...workRequestKeys.details(), id] as const,
+};
+
+export function useWorkRequests(query: WorkRequestListQuery) {
+  return useQuery({
+    queryKey: workRequestKeys.list(query),
+    queryFn: () => listWorkRequests(query),
+  });
+}
+
+export function useWorkRequest(id: string) {
+  return useQuery({
+    queryKey: workRequestKeys.detail(id),
+    queryFn: () => getWorkRequest(id),
+  });
+}
+
+export function useCreateWorkRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createWorkRequest,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: workRequestKeys.lists() });
+    },
+  });
+}
+
+export function useUpdateWorkRequest(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: UpdateWorkRequestPayload) =>
+      updateWorkRequest(id, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: workRequestKeys.detail(id),
+      });
+      void queryClient.invalidateQueries({ queryKey: workRequestKeys.lists() });
+    },
+  });
+}
+
+export function useDeleteWorkRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteWorkRequest,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: workRequestKeys.lists() });
+    },
+  });
+}

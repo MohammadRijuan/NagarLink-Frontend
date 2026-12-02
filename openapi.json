@@ -1,0 +1,1505 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "NagarLink API",
+    "version": "1.0.0",
+    "description": "OpenAPI description of NagarLink's current API. Role requirements are documented in operation descriptions."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5000/api/v1",
+      "description": "Local development"
+    },
+    {
+      "url": "https://{host}/api/v1",
+      "description": "Deployed API",
+      "variables": {
+        "host": {
+          "default": "api.example.com"
+        }
+      }
+    }
+  ],
+  "tags": [
+    { "name": "Health" },
+    { "name": "Authentication" },
+    { "name": "Users" },
+    { "name": "Staff" },
+    { "name": "Staff applications" },
+    { "name": "Staff invitations" },
+    { "name": "Staff categories" },
+    { "name": "Work requests" },
+    { "name": "Departments" },
+    { "name": "Categories" },
+    { "name": "Quotations" },
+    { "name": "Payments" },
+    { "name": "Assignments" },
+    { "name": "Work attachments" },
+    { "name": "Feedback" }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Health response",
+        "responses": {
+          "200": {
+            "description": "Server responds",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Register a citizen and send an email OTP",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RegisterRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Created" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/auth/verify-email": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Verify registration OTP",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/VerifyEmailRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Created" },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Log in",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LoginRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Created" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["Authentication"],
+        "summary": "Get current user profile",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/auth/refresh-token": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Refresh access and refresh tokens",
+        "security": [{ "refreshTokenCookie": [] }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/auth/forgot-password": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Request password reset OTP",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ForgotPasswordRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Reset password using email OTP",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ResetPasswordRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/auth/google": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Google login",
+        "description": "Verifies a Google ID token and creates or links a citizen account.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/GoogleLoginRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "List users",
+        "description": "Requires ADMIN. Supports pagination and search query fields where implemented.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/ListQuery" }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/users/all-staffs": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "List staff users",
+        "description": "Requires ADMIN or MANAGER.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/ListQuery" }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/users/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["Users"],
+        "summary": "Get user",
+        "description": "Requires ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "patch": {
+        "tags": ["Users"],
+        "summary": "Update user",
+        "description": "Requires ADMIN. At least one field is required.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateUserRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      },
+      "delete": {
+        "tags": ["Users"],
+        "summary": "Delete user",
+        "description": "Requires ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/staff": {
+      "get": {
+        "tags": ["Staff"],
+        "summary": "List staff",
+        "description": "Requires ADMIN or MANAGER.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/ListQuery" }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/staff/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["Staff"],
+        "summary": "Get staff member",
+        "description": "Requires ADMIN or MANAGER.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "delete": {
+        "tags": ["Staff"],
+        "summary": "Delete staff member",
+        "description": "Requires ADMIN or MANAGER.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/staff-application": {
+      "get": {
+        "tags": ["Staff applications"],
+        "summary": "List staff applications",
+        "description": "Requires ADMIN or MANAGER.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/ListQuery" }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "post": {
+        "tags": ["Staff applications"],
+        "summary": "Submit staff application",
+        "description": "Requires CITIZEN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/StaffApplicationRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/staff-application/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["Staff applications"],
+        "summary": "Get staff application",
+        "description": "Requires ADMIN or MANAGER.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "patch": {
+        "tags": ["Staff applications"],
+        "summary": "Set application status",
+        "description": "Requires ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/StaffApplicationStatusRequest" }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "delete": {
+        "tags": ["Staff applications"],
+        "summary": "Delete staff application",
+        "description": "Requires ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/staff-invitation": {
+      "get": {
+        "tags": ["Staff invitations"],
+        "summary": "List invitations",
+        "description": "Requires MANAGER or ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/ListQuery" }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "post": {
+        "tags": ["Staff invitations"],
+        "summary": "Invite staff member",
+        "description": "Requires MANAGER or ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/StaffInvitationRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Created" },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/staff-invitation/my-invitations": {
+      "get": {
+        "tags": ["Staff invitations"],
+        "summary": "List current staff member invitations",
+        "description": "Requires STAFF.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/ListQuery" }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/staff-invitation/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["Staff invitations"],
+        "summary": "Get invitation",
+        "description": "Requires MANAGER, ADMIN, or STAFF.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "delete": {
+        "tags": ["Staff invitations"],
+        "summary": "Delete invitation",
+        "description": "Requires MANAGER or ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/staff-invitation/{id}/respond": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "patch": {
+        "tags": ["Staff invitations"],
+        "summary": "Accept or reject invitation",
+        "description": "Requires STAFF.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/InvitationResponseRequest" }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/staff-category/{staffId}/categories": {
+      "parameters": [{ "$ref": "#/components/parameters/StaffId" }],
+      "get": {
+        "tags": ["Staff categories"],
+        "summary": "List staff categories",
+        "description": "Requires ADMIN or MANAGER.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "post": {
+        "tags": ["Staff categories"],
+        "summary": "Assign categories to staff",
+        "description": "Requires ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AssignCategoriesRequest" }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/staff-category/{staffId}/categories/{categoryId}": {
+      "parameters": [
+        { "$ref": "#/components/parameters/StaffId" },
+        { "$ref": "#/components/parameters/CategoryId" }
+      ],
+      "delete": {
+        "tags": ["Staff categories"],
+        "summary": "Remove staff category",
+        "description": "Requires ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/work-request": {
+      "get": {
+        "tags": ["Work requests"],
+        "summary": "List work requests",
+        "description": "Requires CITIZEN, MANAGER, or ADMIN. Results may be restricted by ownership and role.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/ListQuery" }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "post": {
+        "tags": ["Work requests"],
+        "summary": "Create work request",
+        "description": "Requires CITIZEN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateWorkRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Created" },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/work-request/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["Work requests"],
+        "summary": "Get work request",
+        "description": "Requires CITIZEN, MANAGER, or ADMIN. A Citizen can retrieve only their own request. The response nests department and citizen, exposes quotations, invitations, and payments, but omits citizenId and departmentId.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/WorkRequestDetail" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "patch": {
+        "tags": ["Work requests"],
+        "summary": "Update work request",
+        "description": "Requires CITIZEN. At least one editable field is required.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateWorkRequest" }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "delete": {
+        "tags": ["Work requests"],
+        "summary": "Delete work request",
+        "description": "Requires CITIZEN and ownership. The existing status rule permits deletion only while status is PENDING; REQUESTED and every later status return 400.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/work-request/{id}/status": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "patch": {
+        "tags": ["Work requests"],
+        "summary": "Change work request status",
+        "description": "Requires MANAGER or ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/WorkRequestStatusRequest" }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/departments": {
+      "get": {
+        "tags": ["Departments"],
+        "summary": "List departments",
+        "description": "Requires CITIZEN, MANAGER, or ADMIN. Authentication is retained. Returns only id and name; no active/inactive field or category data is exposed.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/DepartmentList" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "post": {
+        "tags": ["Departments"],
+        "summary": "Create department",
+        "description": "Requires ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/DepartmentRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Created" },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/departments/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["Departments"],
+        "summary": "Get department",
+        "description": "Requires ADMIN or MANAGER.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "patch": {
+        "tags": ["Departments"],
+        "summary": "Update department",
+        "description": "Requires ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/DepartmentRequest" }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "delete": {
+        "tags": ["Departments"],
+        "summary": "Delete department",
+        "description": "Requires ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/categories": {
+      "get": {
+        "tags": ["Categories"],
+        "summary": "List categories",
+        "description": "Requires ADMIN or MANAGER.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "post": {
+        "tags": ["Categories"],
+        "summary": "Create category",
+        "description": "Requires ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CategoryRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Created" },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/categories/department/{departmentId}": {
+      "parameters": [{ "$ref": "#/components/parameters/DepartmentId" }],
+      "get": {
+        "tags": ["Categories"],
+        "summary": "List categories by department",
+        "description": "Requires ADMIN or MANAGER.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/categories/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["Categories"],
+        "summary": "Get category",
+        "description": "Requires ADMIN or MANAGER.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "patch": {
+        "tags": ["Categories"],
+        "summary": "Update category",
+        "description": "Requires ADMIN. Both name and departmentId are required.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CategoryRequest" }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "delete": {
+        "tags": ["Categories"],
+        "summary": "Delete category",
+        "description": "Requires ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/quotation": {
+      "get": {
+        "tags": ["Quotations"],
+        "summary": "List quotations",
+        "description": "Requires ADMIN or MANAGER. Supports pagination and sorting.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/ListQuery" }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "post": {
+        "tags": ["Quotations"],
+        "summary": "Submit quotation",
+        "description": "Requires STAFF.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateQuotationRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Created" },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/quotation/select": {
+      "post": {
+        "tags": ["Quotations"],
+        "summary": "Select quotation",
+        "description": "Requires CITIZEN. Updates the request/quotation state; create the payment session separately with POST /payments/create.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SelectQuotationRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/quotation/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["Quotations"],
+        "summary": "Get quotation",
+        "description": "Requires STAFF, ADMIN, or MANAGER.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "patch": {
+        "tags": ["Quotations"],
+        "summary": "Update quotation",
+        "description": "Requires STAFF. At least one field is required.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateQuotationRequest" }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "delete": {
+        "tags": ["Quotations"],
+        "summary": "Delete quotation",
+        "description": "Requires ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/quotation/{id}/status": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "patch": {
+        "tags": ["Quotations"],
+        "summary": "Change quotation status",
+        "description": "Requires ADMIN or MANAGER.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/QuotationStatusRequest" }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/payments/create": {
+      "post": {
+        "tags": ["Payments"],
+        "summary": "Create payment session",
+        "description": "Requires CITIZEN. Payment amount is computed as 15% of the selected quotation, with a 10 BDT minimum. Open data.paymentUrl to continue at SSLCommerz.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreatePaymentRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Created" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "502": { "$ref": "#/components/responses/BadGateway" }
+        }
+      }
+    },
+    "/payments/success": {
+      "post": {
+        "tags": ["Payments"],
+        "summary": "SSLCommerz success callback",
+        "description": "Provider callback. The backend validates the transaction with SSLCommerz and redirects the browser to the configured frontend payment result.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": { "$ref": "#/components/schemas/GatewayCallback" }
+            }
+          }
+        },
+        "responses": { "302": { "$ref": "#/components/responses/Redirect" } }
+      }
+    },
+    "/payments/failure": {
+      "post": {
+        "tags": ["Payments"],
+        "summary": "SSLCommerz failure callback",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": { "$ref": "#/components/schemas/GatewayCallback" }
+            }
+          }
+        },
+        "responses": { "302": { "$ref": "#/components/responses/Redirect" } }
+      }
+    },
+    "/payments/cancel": {
+      "post": {
+        "tags": ["Payments"],
+        "summary": "SSLCommerz cancellation callback",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": { "$ref": "#/components/schemas/GatewayCallback" }
+            }
+          }
+        },
+        "responses": { "302": { "$ref": "#/components/responses/Redirect" } }
+      }
+    },
+    "/payments/ipn": {
+      "post": {
+        "tags": ["Payments"],
+        "summary": "SSLCommerz IPN",
+        "description": "Server-to-server notification. Returns plain text after processing.",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": { "$ref": "#/components/schemas/GatewayCallback" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "IPN received",
+            "content": { "text/plain": { "schema": { "type": "string" } } }
+          }
+        }
+      }
+    },
+    "/payments/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["Payments"],
+        "summary": "Get payment",
+        "description": "Requires CITIZEN, ADMIN, or MANAGER. Ownership rules apply.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/payments/{id}/approve": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "patch": {
+        "tags": ["Payments"],
+        "summary": "Approve reviewed payment",
+        "description": "Requires ADMIN or MANAGER.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/assignments": {
+      "get": {
+        "tags": ["Assignments"],
+        "summary": "List current user's assignments",
+        "description": "Requires CITIZEN, STAFF, MANAGER, or ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/assignments/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["Assignments"],
+        "summary": "Get assignment",
+        "description": "Requires CITIZEN, STAFF, MANAGER, or ADMIN. Participation rules apply.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/assignments/{id}/submit-completion": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "patch": {
+        "tags": ["Assignments"],
+        "summary": "Submit assignment completion",
+        "description": "Requires assigned STAFF. At least one attachment is required by the service.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/assignments/{id}/review": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "patch": {
+        "tags": ["Assignments"],
+        "summary": "Approve completion or request correction",
+        "description": "Requires MANAGER or ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AssignmentReviewRequest" }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/work-attachments/assignments/{assignmentId}": {
+      "x-implementation-status": "declared-but-not-mounted-correctly",
+      "parameters": [{ "$ref": "#/components/parameters/AssignmentId" }],
+      "get": {
+        "tags": ["Work attachments"],
+        "summary": "List assignment attachments",
+        "description": "Declared in workAttachment.route.ts but not currently mounted to the Express app. Intended access: CITIZEN, STAFF, MANAGER, ADMIN.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "post": {
+        "tags": ["Work attachments"],
+        "summary": "Upload assignment attachment",
+        "description": "Declared in workAttachment.route.ts but not currently mounted to the Express app. Intended access: assigned STAFF. Multipart field name: file.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "$ref": "#/components/responses/Created" } }
+      }
+    },
+    "/work-attachments/{id}": {
+      "x-implementation-status": "declared-but-not-mounted-correctly",
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["Work attachments"],
+        "summary": "Get attachment",
+        "description": "Declared in workAttachment.route.ts but not currently mounted to the Express app.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "delete": {
+        "tags": ["Work attachments"],
+        "summary": "Delete attachment",
+        "description": "Declared in workAttachment.route.ts but not currently mounted to the Express app.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/feedback": {
+      "x-implementation-status": "declared-but-not-mounted",
+      "get": {
+        "tags": ["Feedback"],
+        "summary": "List feedback",
+        "description": "Requires MANAGER or ADMIN. This router is not currently mounted in the Express app.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "post": {
+        "tags": ["Feedback"],
+        "summary": "Create feedback",
+        "description": "Requires CITIZEN. This router is not currently mounted in the Express app.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateFeedbackRequest" }
+            }
+          }
+        },
+        "responses": { "201": { "$ref": "#/components/responses/Created" } }
+      }
+    },
+    "/feedback/my-feedback": {
+      "x-implementation-status": "declared-but-not-mounted",
+      "get": {
+        "tags": ["Feedback"],
+        "summary": "List current citizen's feedback",
+        "description": "Requires CITIZEN. This router is not currently mounted in the Express app.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+    "/feedback/staff/{staffId}": {
+      "x-implementation-status": "declared-but-not-mounted",
+      "parameters": [{ "$ref": "#/components/parameters/StaffId" }],
+      "get": {
+        "tags": ["Feedback"],
+        "summary": "List feedback for staff member",
+        "description": "Requires STAFF, MANAGER, or ADMIN. This router is not currently mounted in the Express app.",
+        "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      },
+      "accessTokenCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "accessToken"
+      },
+      "refreshTokenCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "refreshToken"
+      }
+    },
+    "parameters": {
+      "Id": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "format": "uuid" }
+      },
+      "StaffId": {
+        "name": "staffId",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "format": "uuid" }
+      },
+      "CategoryId": {
+        "name": "categoryId",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "format": "uuid" }
+      },
+      "DepartmentId": {
+        "name": "departmentId",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "format": "uuid" }
+      },
+      "AssignmentId": {
+        "name": "assignmentId",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "format": "uuid" }
+      },
+      "ListQuery": {
+        "name": "page",
+        "in": "query",
+        "description": "Page number. Selected list handlers also accept limit, sortBy, sortOrder, and searchTerm as described in API_DESIGN.md; support varies by route.",
+        "schema": { "type": "integer", "minimum": 1, "default": 1 }
+      }
+    },
+    "responses": {
+      "Success": {
+        "description": "Successful response",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
+          }
+        }
+      },
+      "Created": {
+        "description": "Resource created or operation started",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
+          }
+        }
+      },
+      "BadRequest": {
+        "description": "Invalid request or business rule violation",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Authentication is missing or invalid",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "The authenticated role or resource ownership is not allowed",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "The requested resource does not exist",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+          }
+        }
+      },
+      "DepartmentList": {
+        "description": "Authenticated department discovery response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "allOf": [
+                { "$ref": "#/components/schemas/SuccessEnvelope" },
+                {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/DepartmentDiscovery" }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "WorkRequestDetail": {
+        "description": "Work-request detail with the backend's actual nested department and citizen fields",
+        "content": {
+          "application/json": {
+            "schema": {
+              "allOf": [
+                { "$ref": "#/components/schemas/SuccessEnvelope" },
+                {
+                  "type": "object",
+                  "properties": {
+                    "data": { "$ref": "#/components/schemas/WorkRequestDetail" }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "The operation conflicts with current resource state",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+          }
+        }
+      },
+      "BadGateway": {
+        "description": "External payment gateway could not complete the request",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+          }
+        }
+      },
+      "Redirect": {
+        "description": "Browser is redirected to a frontend payment result page",
+        "headers": {
+          "Location": {
+            "schema": { "type": "string", "format": "uri" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "SuccessEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "enum": [true] },
+          "statusCode": { "type": "integer" },
+          "message": { "type": "string" },
+          "data": {
+            "oneOf": [
+              { "type": "object", "nullable": true, "additionalProperties": true },
+              { "type": "array", "items": {} },
+              { "type": "string" },
+              { "type": "number" },
+              { "type": "boolean" }
+            ]
+          },
+          "meta": { "$ref": "#/components/schemas/PageMeta" }
+        },
+        "required": ["success", "statusCode", "message", "data"]
+      },
+      "ErrorEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "enum": [false] },
+          "statusCode": { "type": "integer" },
+          "name": { "type": "string" },
+          "message": { "type": "string" },
+          "error": {},
+          "stack": { "type": "string" }
+        },
+        "required": ["success", "statusCode", "name", "message"]
+      },
+      "PageMeta": {
+        "type": "object",
+        "properties": {
+          "page": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "total": { "type": "integer" },
+          "totalPages": { "type": "integer" }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "email", "password"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string", "minLength": 8, "maxLength": 128 },
+          "phone": { "type": "string", "minLength": 6, "maxLength": 20 },
+          "division": { "type": "string", "maxLength": 100 },
+          "district": { "type": "string", "maxLength": 100 },
+          "address": { "type": "string", "maxLength": 500 },
+          "postalCode": { "type": "string", "maxLength": 20 }
+        }
+      },
+      "VerifyEmailRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["email", "otp"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "otp": { "type": "string", "pattern": "^[0-9]{6}$" }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string", "minLength": 1, "maxLength": 128 }
+        }
+      },
+      "ForgotPasswordRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["email"],
+        "properties": { "email": { "type": "string", "format": "email" } }
+      },
+      "ResetPasswordRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["email", "otp", "newPassword"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "otp": { "type": "string", "pattern": "^[0-9]{6}$" },
+          "newPassword": { "type": "string", "minLength": 8, "maxLength": 128 }
+        }
+      },
+      "GoogleLoginRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["idToken"],
+        "properties": { "idToken": { "type": "string", "minLength": 1 } }
+      },
+      "UpdateUserRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "phone": { "type": "string", "minLength": 6, "maxLength": 20 },
+          "role": { "type": "string", "enum": ["ADMIN", "MANAGER", "STAFF", "CITIZEN"] },
+          "isActive": { "type": "boolean" },
+          "needPasswordChange": { "type": "boolean" }
+        }
+      },
+      "StaffApplicationRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["experience", "experienceDetails", "division", "district", "address", "postalCode"],
+        "properties": {
+          "experience": { "type": "integer", "minimum": 0, "maximum": 80 },
+          "experienceDetails": { "type": "string", "minLength": 1, "maxLength": 5000 },
+          "division": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "district": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "address": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "postalCode": { "type": "string", "minLength": 1, "maxLength": 20 }
+        }
+      },
+      "StaffApplicationStatusRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status"],
+        "properties": { "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] } }
+      },
+      "StaffInvitationRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["requestId", "staffId"],
+        "properties": {
+          "requestId": { "type": "string", "format": "uuid" },
+          "staffId": { "type": "string", "format": "uuid" }
+        }
+      },
+      "InvitationResponseRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status"],
+        "properties": {
+          "status": { "type": "string", "enum": ["ACCEPTED", "REJECTED"] },
+          "responseNote": { "type": "string", "maxLength": 1000 }
+        }
+      },
+      "AssignCategoriesRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["categoryIds"],
+        "properties": {
+          "categoryIds": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "format": "uuid" }
+          }
+        }
+      },
+      "CreateWorkRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "description", "division", "city", "address", "postalCode", "phone", "departmentId"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "description": { "type": "string", "minLength": 1, "maxLength": 10000 },
+          "division": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "address": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "postalCode": { "type": "string", "minLength": 1, "maxLength": 20 },
+          "phone": { "type": "string", "minLength": 6, "maxLength": 20 },
+          "departmentId": { "type": "string", "format": "uuid" }
+        }
+      },
+      "UpdateWorkRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "description": { "type": "string", "minLength": 1, "maxLength": 10000 },
+          "division": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "postalCode": { "type": "string", "minLength": 1, "maxLength": 20 },
+          "phone": { "type": "string", "minLength": 6, "maxLength": 20 }
+        }
+      },
+      "WorkRequestStatusRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["PENDING", "REQUESTED", "ACCEPTED", "CITIZEN_ACCEPTED", "CITIZEN_DECLINED", "ADVANCE_PAID", "ASSIGNED", "COMPLETED", "REJECTED"]
+          },
+          "rejectionReason": { "type": "string", "maxLength": 1000 }
+        }
+      },
+      "DepartmentRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": { "name": { "type": "string", "minLength": 1, "maxLength": 100 } }
+      },
+      "DepartmentDiscovery": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" }
+        }
+      },
+      "WorkRequestDetail": {
+        "type": "object",
+        "required": ["id", "title", "description", "division", "city", "address", "postalCode", "status", "createdAt", "updatedAt", "citizen", "department", "quotations", "staffInvitations", "payments"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "division": { "type": "string" },
+          "city": { "type": "string" },
+          "address": { "type": "string" },
+          "postalCode": { "type": "string" },
+          "phone": { "type": "string", "description": "Present for the Citizen owner; omitted for Manager/Admin privacy projection." },
+          "approvedFee": { "oneOf": [{ "type": "number" }, { "type": "string" }], "nullable": true },
+          "status": { "type": "string", "enum": ["PENDING", "REQUESTED", "ACCEPTED", "CITIZEN_ACCEPTED", "CITIZEN_DECLINED", "ADVANCE_PAID", "ASSIGNED", "COMPLETED", "REJECTED"] },
+          "rejectionReason": { "type": "string", "nullable": true },
+          "selectedQuotationId": { "type": "string", "format": "uuid", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "citizen": {
+            "type": "object",
+            "required": ["id", "name", "role"],
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "name": { "type": "string" },
+              "role": { "type": "string", "enum": ["ADMIN", "MANAGER", "STAFF", "CITIZEN"] }
+            }
+          },
+          "department": { "$ref": "#/components/schemas/DepartmentDiscovery" },
+          "quotations": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+          "staffInvitations": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+          "payments": { "type": "array", "items": { "type": "object", "additionalProperties": true } }
+        }
+      },
+      "CategoryRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "departmentId"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "departmentId": { "type": "string", "format": "uuid" }
+        }
+      },
+      "CreateQuotationRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["proposedFee", "requestId"],
+        "properties": {
+          "proposedFee": { "type": "number", "exclusiveMinimum": 0 },
+          "requestId": { "type": "string", "format": "uuid" }
+        }
+      },
+      "SelectQuotationRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["quotationId"],
+        "properties": { "quotationId": { "type": "string", "format": "uuid" } }
+      },
+      "UpdateQuotationRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "proposedFee": { "type": "number", "exclusiveMinimum": 0 },
+          "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] }
+        }
+      },
+      "QuotationStatusRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status"],
+        "properties": { "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] } }
+      },
+      "CreatePaymentRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["requestId"],
+        "properties": { "requestId": { "type": "string", "format": "uuid" } }
+      },
+      "GatewayCallback": {
+        "type": "object",
+        "properties": {
+          "tran_id": { "type": "string" },
+          "val_id": { "type": "string" },
+          "status": { "type": "string" },
+          "store_id": { "type": "string" }
+        },
+        "additionalProperties": { "type": "string" }
+      },
+      "AssignmentReviewRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status"],
+        "properties": { "status": { "type": "string", "enum": ["COMPLETED", "ONGOING"] } }
+      },
+      "CreateFeedbackRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["assignmentId", "rating"],
+        "properties": {
+          "assignmentId": { "type": "string", "format": "uuid" },
+          "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "comment": { "type": "string", "maxLength": 2000 }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean" },
+          "message": { "type": "string" }
+        },
+        "required": ["success", "message"]
+      }
+    }
+  }
+}

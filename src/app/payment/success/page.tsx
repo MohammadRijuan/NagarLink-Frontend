@@ -1,11 +1,12 @@
-import { PaymentResult } from "@/features/payments/components/payment-result";
-
-export default function PaymentSuccessPage() {
+export default function PaymentSuccessFoundationPage() {
   return (
-    <PaymentResult
-      description="Your advance payment was received. The assigned staff member can now begin work on your request."
-      title="Payment successful"
-      tone="success"
-    />
+    <div>
+      <p className="text-sm font-semibold text-primary">Payment return route</p>
+      <h1 className="mt-2 font-heading text-2xl font-semibold">Success</h1>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Provider callbacks remain backend-owned. Status reconciliation begins in
+        Phase 8.
+      </p>
+    </div>
   );
 }

@@ -1,37 +1,49 @@
-import type { ComponentProps } from "react";
-import { cn } from "@/lib/utils/cn";
+import type {
+  HTMLAttributes,
+  TableHTMLAttributes,
+  TdHTMLAttributes,
+  ThHTMLAttributes,
+} from "react";
+import { cn } from "@/utils/cn";
 
-export function Table({ className, ...props }: ComponentProps<"table">) {
+export function Table({
+  className,
+  ...props
+}: TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="w-full overflow-x-auto border border-border">
-      <table className={cn("w-full text-left text-sm", className)} {...props} />
+    <div className="w-full overflow-x-auto">
+      <table
+        className={cn("w-full border-collapse text-sm", className)}
+        {...props}
+      />
     </div>
   );
 }
 
-export function TableHeader({ className, ...props }: ComponentProps<"thead">) {
+export function TableHeader({
+  className,
+  ...props
+}: HTMLAttributes<HTMLTableSectionElement>) {
+  return <thead className={cn("bg-muted/60", className)} {...props} />;
+}
+
+export function TableBody({
+  className,
+  ...props
+}: HTMLAttributes<HTMLTableSectionElement>) {
   return (
-    <thead
-      className={cn(
-        "border-b border-border bg-surface-muted text-xs font-semibold uppercase tracking-wide text-foreground-secondary",
-        className,
-      )}
-      {...props}
-    />
+    <tbody className={cn("[&_tr:last-child]:border-0", className)} {...props} />
   );
 }
 
-export function TableBody({ className, ...props }: ComponentProps<"tbody">) {
-  return (
-    <tbody className={cn("divide-y divide-border", className)} {...props} />
-  );
-}
-
-export function TableRow({ className, ...props }: ComponentProps<"tr">) {
+export function TableRow({
+  className,
+  ...props
+}: HTMLAttributes<HTMLTableRowElement>) {
   return (
     <tr
       className={cn(
-        "bg-surface transition-colors hover:bg-surface-muted",
+        "border-b border-border transition-colors hover:bg-muted/40",
         className,
       )}
       {...props}
@@ -39,34 +51,24 @@ export function TableRow({ className, ...props }: ComponentProps<"tr">) {
   );
 }
 
-export function TableHead({ className, ...props }: ComponentProps<"th">) {
-  return <th className={cn("px-4 py-3", className)} scope="col" {...props} />;
-}
-
-export function TableCell({ className, ...props }: ComponentProps<"td">) {
+export function TableHead({
+  className,
+  ...props
+}: ThHTMLAttributes<HTMLTableCellElement>) {
   return (
-    <td
-      className={cn("px-4 py-3 align-middle text-foreground", className)}
+    <th
+      className={cn(
+        "h-11 px-4 text-left align-middle font-medium text-muted-foreground",
+        className,
+      )}
       {...props}
     />
   );
 }
 
-export function TableEmpty({
-  colSpan,
-  children,
-}: {
-  colSpan: number;
-  children: React.ReactNode;
-}) {
-  return (
-    <TableRow>
-      <TableCell
-        className="py-8 text-center text-foreground-secondary"
-        colSpan={colSpan}
-      >
-        {children}
-      </TableCell>
-    </TableRow>
-  );
+export function TableCell({
+  className,
+  ...props
+}: TdHTMLAttributes<HTMLTableCellElement>) {
+  return <td className={cn("px-4 py-3 align-middle", className)} {...props} />;
 }
