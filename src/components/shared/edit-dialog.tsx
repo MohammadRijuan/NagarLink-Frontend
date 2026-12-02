@@ -19,7 +19,7 @@ export function EditDialog({
   title: string;
   description?: string;
   children: ReactNode;
-  onSubmit: () => void;
+  onSubmit?: () => void;
   submitLabel?: string;
   pending?: boolean;
 }) {
@@ -38,9 +38,11 @@ export function EditDialog({
           >
             Cancel
           </Button>
-          <Button type="button" onClick={onSubmit} disabled={pending}>
-            {pending ? "Saving..." : submitLabel}
-          </Button>
+          {onSubmit ? (
+            <Button type="button" onClick={onSubmit} disabled={pending}>
+              {pending ? "Saving..." : submitLabel}
+            </Button>
+          ) : null}
         </>
       }
     >

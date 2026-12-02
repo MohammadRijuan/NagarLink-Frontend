@@ -7,6 +7,7 @@ import {
   getWorkRequest,
   listWorkRequests,
   updateWorkRequest,
+  updateWorkRequestStatus,
 } from "@/api/work-request.api";
 import type {
   UpdateWorkRequestPayload,
@@ -65,6 +66,28 @@ export function useDeleteWorkRequest() {
   return useMutation({
     mutationFn: deleteWorkRequest,
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: workRequestKeys.lists() });
+    },
+  });
+}
+
+export function useUpdateWorkRequestStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: {
+        status: "PENDING" | "REQUESTED" | "ACCEPTED" | "CITIZEN_ACCEPTED" | "CITIZEN_DECLINED" | "ADVANCE_PAID" | "ASSIGNED" | "COMPLETED" | "REJECTED";
+        rejectionReason?: string;
+      };
+    }) => updateWorkRequestStatus(id, payload),
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({
+        queryKey: workRequestKeys.detail(variables.id),
+      });
       void queryClient.invalidateQueries({ queryKey: workRequestKeys.lists() });
     },
   });

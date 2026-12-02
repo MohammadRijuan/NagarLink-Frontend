@@ -387,7 +387,7 @@
       "patch": {
         "tags": ["Staff invitations"],
         "summary": "Accept or reject invitation",
-        "description": "Requires STAFF.",
+        "description": "Requires owning STAFF. Only a REQUESTED invitation can be answered; concurrent or repeated responses are rejected by a conditional update.",
         "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
         "requestBody": {
           "required": true,
@@ -670,13 +670,27 @@
       "post": {
         "tags": ["Quotations"],
         "summary": "Submit quotation",
-        "description": "Requires STAFF.",
+        "description": "Requires STAFF. The work request must exist and be REQUESTED, the Staff must have an ACCEPTED invitation, and no duplicate Staff/request quotation may exist.",
         "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": { "$ref": "#/components/schemas/CreateQuotationRequest" }
+            }
+          }
+        },
+        "/quotation/my-quotations": {
+          "get": {
+            "tags": ["Quotations"],
+            "summary": "List authenticated Staff quotations",
+            "description": "Requires STAFF. Returns only quotations belonging to the authenticated Staff user. Supports page, limit, status, sortBy, and sortOrder.",
+            "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
+            "parameters": [{ "$ref": "#/components/parameters/ListQuery" }],
+            "responses": {
+              "200": { "$ref": "#/components/responses/Success" },
+              "401": { "$ref": "#/components/responses/Unauthorized" },
+              "403": { "$ref": "#/components/responses/Forbidden" }
             }
           }
         },
@@ -719,7 +733,7 @@
       "patch": {
         "tags": ["Quotations"],
         "summary": "Update quotation",
-        "description": "Requires STAFF. At least one field is required.",
+        "description": "Requires STAFF and ownership. Only proposedFee is accepted; quotation status is not Staff-editable.",
         "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
         "requestBody": {
           "required": true,
@@ -744,7 +758,7 @@
       "patch": {
         "tags": ["Quotations"],
         "summary": "Change quotation status",
-        "description": "Requires ADMIN or MANAGER.",
+        "description": "Requires ADMIN or MANAGER. Only PENDING quotations can be reviewed. APPROVED means administrative approval and eligibility for Citizen selection; REJECTED means not eligible.",
         "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
         "requestBody": {
           "required": true,
@@ -1450,8 +1464,7 @@
         "additionalProperties": false,
         "minProperties": 1,
         "properties": {
-          "proposedFee": { "type": "number", "exclusiveMinimum": 0 },
-          "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] }
+          "proposedFee": { "type": "number", "exclusiveMinimum": 0 }
         }
       },
       "QuotationStatusRequest": {

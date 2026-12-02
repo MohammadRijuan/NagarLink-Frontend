@@ -1,7 +1,16 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { ArrowUpRight, LayoutDashboard, Search } from "lucide-react";
+import {
+  ArrowUpRight,
+  Building2,
+  FileCheck2,
+  LayoutDashboard,
+  Search,
+  Tags,
+  UserRoundCog,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { DashboardNavigationItem } from "@/types/dashboard";
@@ -10,6 +19,11 @@ import { cn } from "@/utils/cn";
 const navigationIcons: Record<DashboardNavigationItem["icon"], LucideIcon> = {
   overview: LayoutDashboard,
   marketplace: Search,
+  users: Users,
+  staff: UserRoundCog,
+  applications: FileCheck2,
+  departments: Building2,
+  categories: Tags,
 };
 
 export function DashboardSidebar({

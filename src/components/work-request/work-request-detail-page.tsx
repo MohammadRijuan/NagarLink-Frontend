@@ -9,14 +9,17 @@ import { toast } from "sonner";
 import { ApiClientError } from "@/api/client";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import { QuotationStatusBadge } from "@/components/phase7/status-badge";
 import { DeleteConfirmationDialog } from "@/components/shared/delete-confirmation-dialog";
 import { EditDialog } from "@/components/shared/edit-dialog";
 import { ErrorState } from "@/components/shared/error-state";
 import { FormField } from "@/components/shared/form-field";
 import { LoadingState } from "@/components/shared/loading-state";
 import { Button } from "@/components/ui/button";
+import { FoundationDialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useSelectQuotation } from "@/hooks/use-phase7";
 import {
   useDeleteWorkRequest,
   useUpdateWorkRequest,
@@ -41,6 +44,10 @@ export function WorkRequestDetailPage({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [serverError, setServerError] = useState("");
+  const [selectedQuotationId, setSelectedQuotationId] = useState<string | null>(
+    null,
+  );
+  const selectQuotation = useSelectQuotation();
   const request = query.data?.data;
   const roleConfig = getDashboardRoleConfig("CITIZEN");
 
@@ -104,6 +111,29 @@ export function WorkRequestDetailPage({ id }: { id: string }) {
             ? error.message
             : "Could not delete the work request.";
       toast.error(message);
+    }
+  };
+
+  const confirmSelection = async () => {
+    if (!selectedQuotationId) return;
+    try {
+      await selectQuotation.mutateAsync(selectedQuotationId);
+      toast.success("Quotation selected.");
+      setSelectedQuotationId(null);
+      await query.refetch();
+    } catch (error) {
+      const message =
+        error instanceof ApiClientError
+          ? error.statusCode === 409
+            ? "A quotation has already been selected or the request changed."
+            : error.statusCode === 400
+              ? "This quotation is not approved or the request is not ready."
+              : error.message
+          : error instanceof Error
+            ? error.message
+            : "Could not select the quotation.";
+      toast.error(message);
+      setServerError(message);
     }
   };
 
@@ -212,6 +242,80 @@ export function WorkRequestDetailPage({ id }: { id: string }) {
                   <DetailItem label="Phone" value={request.phone} />
                 </aside>
               </div>
+
+              <section className="mt-6 rounded-lg border border-border bg-surface p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-heading text-lg font-semibold">
+                      Quotations
+                    </h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Compare submitted fees. Only approved quotations can be
+                      selected.
+                    </p>
+                  </div>
+                  {request.selectedQuotationId ? (
+                    <QuotationStatusBadge status="APPROVED" />
+                  ) : null}
+                </div>
+                {(request.quotations ?? []).length === 0 ? (
+                  <p className="mt-5 rounded-md bg-muted px-4 py-5 text-sm text-muted-foreground">
+                    No quotations are available for this request.
+                  </p>
+                ) : (
+                  <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                    {(request.quotations ?? []).map((quotation) => {
+                      const isSelected =
+                        request.selectedQuotationId === quotation.id;
+                      const selectable =
+                        quotation.status === "APPROVED" &&
+                        !request.selectedQuotationId &&
+                        request.status === "REQUESTED";
+                      return (
+                        <article
+                          key={quotation.id}
+                          className="rounded-lg border border-border p-4"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <p className="text-xs text-muted-foreground">
+                                Staff quotation
+                              </p>
+                              <p className="mt-1 font-heading text-xl font-semibold">
+                                {quotation.proposedFee}
+                              </p>
+                            </div>
+                            <QuotationStatusBadge
+                              status={
+                                isSelected ? "APPROVED" : quotation.status
+                              }
+                            />
+                          </div>
+                          {isSelected ? (
+                            <p className="mt-3 text-sm font-medium text-success">
+                              Selected quotation
+                            </p>
+                          ) : selectable ? (
+                            <Button
+                              className="mt-4"
+                              size="sm"
+                              onClick={() =>
+                                setSelectedQuotationId(quotation.id)
+                              }
+                            >
+                              Select quotation
+                            </Button>
+                          ) : (
+                            <p className="mt-3 text-xs text-muted-foreground">
+                              Not selectable
+                            </p>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
             </>
           )}
         </div>
@@ -306,6 +410,39 @@ export function WorkRequestDetailPage({ id }: { id: string }) {
             </form.Field>
           </div>
         </EditDialog>
+
+        <FoundationDialog
+          open={selectedQuotationId !== null}
+          onOpenChange={(open) => {
+            if (!open) setSelectedQuotationId(null);
+          }}
+          title="Confirm quotation selection"
+          description="Selection is final. The work request will move to CITIZEN_ACCEPTED and other pending or approved quotations will be rejected."
+          footer={
+            <>
+              <Button
+                variant="outline"
+                onClick={() => setSelectedQuotationId(null)}
+                disabled={selectQuotation.isPending}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => void confirmSelection()}
+                disabled={selectQuotation.isPending}
+              >
+                {selectQuotation.isPending
+                  ? "Selecting..."
+                  : "Confirm selection"}
+              </Button>
+            </>
+          }
+        >
+          <p className="text-sm text-muted-foreground">
+            Confirm only after comparing the approved quotation and Staff
+            proposal.
+          </p>
+        </FoundationDialog>
 
         {request ? (
           <DeleteConfirmationDialog

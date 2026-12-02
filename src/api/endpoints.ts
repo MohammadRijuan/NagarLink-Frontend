@@ -13,6 +13,23 @@ export const apiEndpoints = {
   },
   staffApplication: {
     create: "/staff-application",
+    collection: "/staff-application",
+    detail: (id: string) => `/staff-application/${id}`,
+  },
+  user: {
+    collection: "/users",
+    allStaff: "/users/all-staffs",
+    detail: (id: string) => `/users/${id}`,
+  },
+  staff: {
+    collection: "/staff",
+    detail: (id: string) => `/staff/${id}`,
+  },
+  staffCategory: {
+    list: (staffId: string) => `/staff-category/${staffId}/categories`,
+    assign: (staffId: string) => `/staff-category/${staffId}/categories`,
+    remove: (staffId: string, categoryId: string) =>
+      `/staff-category/${staffId}/categories/${categoryId}`,
   },
   workRequest: {
     collection: "/work-request",
@@ -20,5 +37,25 @@ export const apiEndpoints = {
   },
   department: {
     collection: "/departments",
+    detail: (id: string) => `/departments/${id}`,
+  },
+  category: {
+    collection: "/categories",
+    byDepartment: (departmentId: string) =>
+      `/categories/department/${departmentId}`,
+    detail: (id: string) => `/categories/${id}`,
+  },
+  staffInvitation: {
+    collection: "/staff-invitation",
+    my: "/staff-invitation/my-invitations",
+    detail: (id: string) => `/staff-invitation/${id}`,
+    respond: (id: string) => `/staff-invitation/${id}/respond`,
+  },
+  quotation: {
+    collection: "/quotation",
+    my: "/quotation/my-quotations",
+    select: "/quotation/select",
+    detail: (id: string) => `/quotation/${id}`,
+    status: (id: string) => `/quotation/${id}/status`,
   },
 } as const;

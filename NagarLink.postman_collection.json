@@ -321,6 +321,27 @@
             },
             "url": "{{baseUrl}}/quotation/select"
           }
+        },
+        {
+          "name": "List my quotations (staff)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "url": "{{baseUrl}}/quotation/my-quotations?page=1&limit=10"
+          },
+          "response": [
+            {
+              "name": "Staff-owned paginated quotations",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"statusCode\": 200,\n  \"message\": \"Staff quotations retrieved successfully\",\n  \"data\": [],\n  \"meta\": { \"page\": 1, \"limit\": 10, \"total\": 0, \"totalPages\": 0 }\n}"
+            }
+          ]
         }
       ]
     },

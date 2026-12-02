@@ -94,6 +94,156 @@ export function getDashboardNavigation(
       },
     ];
   }
+  if (role === "STAFF") {
+    return [
+      {
+        label: "Overview",
+        href: config.dashboardPath,
+        icon: "overview",
+        kind: "dashboard",
+      },
+      {
+        label: "Invitations",
+        href: staffRoutes.invitations,
+        icon: "applications",
+        kind: "dashboard",
+      },
+      {
+        label: "Quotations",
+        href: staffRoutes.quotations,
+        icon: "categories",
+        kind: "dashboard",
+      },
+      {
+        label: "My profile",
+        href: staffRoutes.profile,
+        icon: "staff",
+        kind: "dashboard",
+      },
+      {
+        label: config.publicLinkLabel,
+        href: config.publicLinkHref,
+        icon: "marketplace",
+        kind: "public",
+      },
+    ];
+  }
+  if (role === "MANAGER") {
+    return [
+      {
+        label: "Overview",
+        href: config.dashboardPath,
+        icon: "overview",
+        kind: "dashboard",
+      },
+      {
+        label: "Work requests",
+        href: managerRoutes.workRequests,
+        icon: "overview",
+        kind: "dashboard",
+      },
+      {
+        label: "Invitations",
+        href: managerRoutes.invitations,
+        icon: "applications",
+        kind: "dashboard",
+      },
+      {
+        label: "Quotations",
+        href: managerRoutes.quotations,
+        icon: "categories",
+        kind: "dashboard",
+      },
+      {
+        label: "Staff",
+        href: managerRoutes.staff,
+        icon: "staff",
+        kind: "dashboard",
+      },
+      {
+        label: "Departments",
+        href: managerRoutes.departments,
+        icon: "departments",
+        kind: "dashboard",
+      },
+      {
+        label: "Categories",
+        href: managerRoutes.categories,
+        icon: "categories",
+        kind: "dashboard",
+      },
+      {
+        label: config.publicLinkLabel,
+        href: config.publicLinkHref,
+        icon: "marketplace",
+        kind: "public",
+      },
+    ];
+  }
+  if (role === "ADMIN") {
+    return [
+      {
+        label: "Overview",
+        href: config.dashboardPath,
+        icon: "overview",
+        kind: "dashboard",
+      },
+      {
+        label: "Work requests",
+        href: adminRoutes.workRequests,
+        icon: "overview",
+        kind: "dashboard",
+      },
+      {
+        label: "Invitations",
+        href: adminRoutes.invitations,
+        icon: "applications",
+        kind: "dashboard",
+      },
+      {
+        label: "Quotations",
+        href: adminRoutes.quotations,
+        icon: "categories",
+        kind: "dashboard",
+      },
+      {
+        label: "Applications",
+        href: adminRoutes.staffApplications,
+        icon: "applications",
+        kind: "dashboard",
+      },
+      {
+        label: "Users",
+        href: adminRoutes.users,
+        icon: "users",
+        kind: "dashboard",
+      },
+      {
+        label: "Staff",
+        href: adminRoutes.staff,
+        icon: "staff",
+        kind: "dashboard",
+      },
+      {
+        label: "Departments",
+        href: adminRoutes.departments,
+        icon: "departments",
+        kind: "dashboard",
+      },
+      {
+        label: "Categories",
+        href: adminRoutes.categories,
+        icon: "categories",
+        kind: "dashboard",
+      },
+      {
+        label: config.publicLinkLabel,
+        href: config.publicLinkHref,
+        icon: "marketplace",
+        kind: "public",
+      },
+    ];
+  }
 
   return [
     {

@@ -35,8 +35,21 @@ export type WorkRequest = {
     role: "CITIZEN";
   };
   department: DepartmentSummary;
-  quotations?: unknown[];
-  staffInvitations?: unknown[];
+  quotations?: Array<{
+    id: string;
+    proposedFee: number | string;
+    status: "PENDING" | "APPROVED" | "REJECTED";
+    requestId: string;
+    staffId: string;
+    createdAt?: string;
+    updatedAt?: string;
+  }>;
+  staffInvitations?: Array<{
+    id: string;
+    requestId: string;
+    staffId: string;
+    status: "REQUESTED" | "ACCEPTED" | "REJECTED";
+  }>;
   payments?: unknown[];
 };
 
