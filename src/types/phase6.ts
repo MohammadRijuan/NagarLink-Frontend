@@ -37,6 +37,19 @@ export type StaffRecord = {
   email: string;
   phone?: string;
   isActive?: boolean;
+  isDeleted?: boolean;
+  division?: string | null;
+  district?: string | null;
+  address?: string | null;
+  postalCode?: string | null;
+  staffCategories?: Array<{
+    category: {
+      id: string;
+      name: string;
+      departmentId: string;
+      department?: Department;
+    };
+  }>;
   role?: "STAFF";
   createdAt?: string;
   updatedAt?: string;

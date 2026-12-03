@@ -14,6 +14,7 @@ import {
   getStaffApplication,
   getUser,
   listAllStaff,
+  listAllStaffRecords,
   listCategories,
   listCategoriesByDepartment,
   listDepartments,
@@ -131,6 +132,13 @@ export function useStaff(query: ListQuery) {
   return useQuery({
     queryKey: [...phase6Keys.staff, query],
     queryFn: () => listStaff(query),
+  });
+}
+
+export function useAllStaffRecords() {
+  return useQuery({
+    queryKey: [...phase6Keys.staff, "all-records"],
+    queryFn: listAllStaffRecords,
   });
 }
 

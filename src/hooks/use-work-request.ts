@@ -34,6 +34,7 @@ export function useWorkRequest(id: string) {
   return useQuery({
     queryKey: workRequestKeys.detail(id),
     queryFn: () => getWorkRequest(id),
+    enabled: Boolean(id),
   });
 }
 
@@ -79,16 +80,13 @@ export function useUpdateWorkRequestStatus() {
       payload,
     }: {
       id: string;
-      payload: {
-        status: "PENDING" | "REQUESTED" | "ACCEPTED" | "CITIZEN_ACCEPTED" | "CITIZEN_DECLINED" | "ADVANCE_PAID" | "ASSIGNED" | "COMPLETED" | "REJECTED";
-        rejectionReason?: string;
-      };
+      payload: { status: "REQUESTED" | "REJECTED"; rejectionReason?: string };
     }) => updateWorkRequestStatus(id, payload),
     onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: workRequestKeys.lists() });
       void queryClient.invalidateQueries({
         queryKey: workRequestKeys.detail(variables.id),
       });
-      void queryClient.invalidateQueries({ queryKey: workRequestKeys.lists() });
     },
   });
 }

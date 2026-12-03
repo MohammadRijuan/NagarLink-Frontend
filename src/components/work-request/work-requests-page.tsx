@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ApiClientError } from "@/api/client";
-import { useAuth } from "@/providers/auth-provider";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { DeleteConfirmationDialog } from "@/components/shared/delete-confirmation-dialog";
@@ -30,7 +29,6 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   useDeleteWorkRequest,
   useUpdateWorkRequest,
-  useUpdateWorkRequestStatus,
   useWorkRequests,
 } from "@/hooks/use-work-request";
 import { citizenRoutes } from "@/routes/citizen";
@@ -61,10 +59,6 @@ const statusTabs = [
 ] satisfies { value: StatusFilter; label: string }[];
 
 export function WorkRequestsPage() {
-  const { user } = useAuth();
-  const isCitizen = user?.role === "CITIZEN";
-  const isManager = user?.role === "MANAGER";
-  const isAdmin = user?.role === "ADMIN";
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
@@ -86,9 +80,6 @@ export function WorkRequestsPage() {
   });
   const updateMutation = useUpdateWorkRequest(editing?.id ?? "");
   const deleteMutation = useDeleteWorkRequest();
-  const statusMutation = useUpdateWorkRequestStatus();
-  const [rejecting, setRejecting] = useState<WorkRequest | null>(null);
-  const [rejectionReason, setRejectionReason] = useState("");
 
   const form = useForm({
     defaultValues: {

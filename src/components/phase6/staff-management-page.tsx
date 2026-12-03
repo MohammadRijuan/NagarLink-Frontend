@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FoundationDialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -173,6 +174,7 @@ export function StaffManagementPage() {
   const [categoriesStaff, setCategoriesStaff] = useState<StaffRecord | null>(
     null,
   );
+  const [viewingStaff, setViewingStaff] = useState<StaffRecord | null>(null);
   const [deleting, setDeleting] = useState<StaffRecord | null>(null);
   const query = useStaff({
     page,
@@ -245,6 +247,8 @@ export function StaffManagementPage() {
                     <TableRow>
                       <TableHead>Name</TableHead>
                       <TableHead>Email</TableHead>
+                      <TableHead>Division</TableHead>
+                      <TableHead>City / district</TableHead>
                       <TableHead>Phone</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
@@ -253,8 +257,22 @@ export function StaffManagementPage() {
                   <TableBody>
                     {(query.data?.data ?? []).map((staff) => (
                       <TableRow key={staff.id}>
-                        <TableCell>{staff.name}</TableCell>
+                        <TableCell>
+                          <button
+                            type="button"
+                            className="text-left font-medium text-primary hover:underline"
+                            onClick={() => setViewingStaff(staff)}
+                          >
+                            {staff.name}
+                          </button>
+                        </TableCell>
                         <TableCell>{staff.email}</TableCell>
+                        <TableCell>
+                          {staff.division || "Not provided"}
+                        </TableCell>
+                        <TableCell>
+                          {staff.district || "Not provided"}
+                        </TableCell>
                         <TableCell>{staff.phone ?? "Not provided"}</TableCell>
                         <TableCell>
                           <Badge>
@@ -296,6 +314,43 @@ export function StaffManagementPage() {
           />
         ) : null}
 
+        <FoundationDialog
+          open={viewingStaff !== null}
+          onOpenChange={(open) => {
+            if (!open) setViewingStaff(null);
+          }}
+          title={viewingStaff?.name ?? "Staff details"}
+          description="Staff profile and assigned service categories"
+          className="max-w-2xl"
+        >
+          {viewingStaff ? (
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <StaffDetail label="Email" value={viewingStaff.email} />
+              <StaffDetail label="Phone" value={viewingStaff.phone} />
+              <StaffDetail label="Division" value={viewingStaff.division} />
+              <StaffDetail
+                label="City / district"
+                value={viewingStaff.district}
+              />
+              <StaffDetail label="Address" value={viewingStaff.address} />
+              <StaffDetail
+                label="Postal code"
+                value={viewingStaff.postalCode}
+              />
+              <div className="sm:col-span-2">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Assigned categories
+                </dt>
+                <dd className="mt-1 text-sm">
+                  {(viewingStaff.staffCategories ?? [])
+                    .map(({ category }) => category.name)
+                    .join(", ") || "No categories assigned"}
+                </dd>
+              </div>
+            </dl>
+          ) : null}
+        </FoundationDialog>
+
         <DeleteConfirmationDialog
           open={deleting !== null}
           onOpenChange={(open) => {
@@ -307,5 +362,22 @@ export function StaffManagementPage() {
         />
       </DashboardShell>
     </AuthGuard>
+  );
+}
+
+function StaffDetail({
+  label,
+  value,
+}: {
+  label: string;
+  value?: string | null;
+}) {
+  return (
+    <div>
+      <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {label}
+      </dt>
+      <dd className="mt-1 text-sm">{value || "Not provided"}</dd>
+    </div>
   );
 }

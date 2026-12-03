@@ -366,9 +366,9 @@ returned and there is no inactive filtering.
 | `POST` | `/quotation/select` | `CITIZEN` | `quotationId` (UUID). Selects a quotation; it does not itself call the payment gateway. |
 | `GET` | `/quotation` | `ADMIN`, `MANAGER` | List quotations. Supports list query parameters where implemented. |
 | `GET` | `/quotation/:id` | `STAFF`, `ADMIN`, `MANAGER` | Get a quotation by UUID. |
-| `PATCH` | `/quotation/:id` | `STAFF` | Any non-empty subset of `proposedFee` (positive number) and `status` (`PENDING`, `APPROVED`, `REJECTED`). |
+| `PATCH` | `/quotation/:id` | `STAFF` | Update `proposedFee` (positive number); status is not Staff-editable. |
 | `PATCH` | `/quotation/:id/status` | `ADMIN`, `MANAGER` | Set `status` to `PENDING`, `APPROVED`, or `REJECTED`. |
-| `DELETE` | `/quotation/:id` | `ADMIN` | Delete a quotation. |
+| `DELETE` | `/quotation/:id` | `ADMIN` | Delete a `PENDING` quotation. Other statuses cannot be deleted. |
 
 ### Payments — `/payments`
 

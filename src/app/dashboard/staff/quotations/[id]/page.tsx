@@ -1,5 +1,10 @@
-import { StaffQuotationsPage } from "@/components/phase7/staff-quotations-page";
+import { QuotationDetailPage } from "@/components/phase7/quotation-detail-page";
 
-export default function StaffQuotationDetailRoute() {
-  return <StaffQuotationsPage />;
+export default async function StaffQuotationDetailRoute({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  return <QuotationDetailPage id={id} userRole="STAFF" />;
 }

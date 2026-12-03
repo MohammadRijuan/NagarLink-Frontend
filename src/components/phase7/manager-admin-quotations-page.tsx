@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AuthGuard } from "@/components/auth/auth-guard";
@@ -25,7 +26,9 @@ import {
   useUpdateQuotationStatus,
 } from "@/hooks/use-phase7";
 import { useAuth } from "@/providers/auth-provider";
+import { adminRoutes } from "@/routes/admin";
 import { getDashboardNavigation } from "@/routes/dashboard";
+import { managerRoutes } from "@/routes/manager";
 import type { Quotation, QuotationStatus } from "@/types/phase7";
 
 type Filter = "ALL" | QuotationStatus;
@@ -42,6 +45,10 @@ export function ManagerAdminQuotationsPage() {
   });
   const review = useUpdateQuotationStatus();
   const remove = useDeleteQuotation();
+  const quotationHref =
+    user?.role === "MANAGER"
+      ? managerRoutes.quotationDetail
+      : adminRoutes.quotationDetail;
 
   const changeStatus = async (
     quotation: Quotation,
@@ -141,7 +148,12 @@ export function ManagerAdminQuotationsPage() {
                   {quotations.map((quotation) => (
                     <TableRow key={quotation.id}>
                       <TableCell>
-                        {quotation.request?.title ?? "Work request"}
+                        <Link
+                          href={quotationHref(quotation.id)}
+                          className="font-medium text-primary hover:underline"
+                        >
+                          {quotation.request?.title ?? "Work request"}
+                        </Link>
                       </TableCell>
                       <TableCell>{quotation.staff?.name ?? "Staff"}</TableCell>
                       <TableCell>{quotation.proposedFee}</TableCell>

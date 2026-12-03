@@ -1,6 +1,7 @@
 "use client";
 
 import { useForm } from "@tanstack/react-form";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AuthGuard } from "@/components/auth/auth-guard";
@@ -180,7 +181,12 @@ export function StaffQuotationsPage() {
                   {(query.data?.data ?? []).map((quotation) => (
                     <TableRow key={quotation.id}>
                       <TableCell>
-                        {quotation.request?.title ?? "Work request"}
+                        <Link
+                          href={`/dashboard/staff/quotations/${quotation.id}`}
+                          className="font-medium text-primary hover:underline"
+                        >
+                          {quotation.request?.title ?? "Work request"}
+                        </Link>
                       </TableCell>
                       <TableCell>{quotation.proposedFee}</TableCell>
                       <TableCell>

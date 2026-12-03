@@ -1,5 +1,10 @@
-import { StaffInvitationsPage } from "@/components/phase7/staff-invitations-page";
+import { InvitationDetailPage } from "@/components/phase7/invitation-detail-page";
 
-export default function StaffInvitationDetailRoute() {
-  return <StaffInvitationsPage />;
+export default async function StaffInvitationDetailRoute({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  return <InvitationDetailPage id={id} userRole="STAFF" />;
 }

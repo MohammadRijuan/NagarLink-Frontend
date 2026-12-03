@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
@@ -10,6 +11,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { Button } from "@/components/ui/button";
+import { FoundationDialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { StatusTabs } from "@/components/ui/status-tabs";
 import {
@@ -20,13 +22,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useAllStaffRecords } from "@/hooks/use-phase6";
 import {
   useCreateStaffInvitation,
   useDeleteStaffInvitation,
   useManagedInvitations,
 } from "@/hooks/use-phase7";
+import { useWorkRequest, useWorkRequests } from "@/hooks/use-work-request";
 import { useAuth } from "@/providers/auth-provider";
+import { adminRoutes } from "@/routes/admin";
 import { getDashboardNavigation } from "@/routes/dashboard";
+import { managerRoutes } from "@/routes/manager";
+import type { StaffRecord } from "@/types/phase6";
 import type { InvitationStatus, StaffInvitation } from "@/types/phase7";
 
 type Filter = "ALL" | InvitationStatus;
@@ -37,7 +44,7 @@ export function ManagerAdminInvitationsPage() {
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
   const [requestId, setRequestId] = useState("");
-  const [staffId, setStaffId] = useState("");
+  const [viewingStaff, setViewingStaff] = useState<StaffRecord | null>(null);
   const [deleting, setDeleting] = useState<StaffInvitation | null>(null);
   const query = useManagedInvitations({
     page,
@@ -47,17 +54,42 @@ export function ManagerAdminInvitationsPage() {
   });
   const create = useCreateStaffInvitation();
   const remove = useDeleteStaffInvitation();
+  const invitationHref =
+    user?.role === "MANAGER"
+      ? managerRoutes.invitationDetail
+      : adminRoutes.invitationDetail;
+  const requests = useWorkRequests({
+    page: 1,
+    limit: 100,
+    status: "REQUESTED",
+    sortBy: "createdAt",
+    sortOrder: "desc",
+  });
+  const staff = useAllStaffRecords();
+  const staffById = new Map(
+    (staff.data?.data ?? []).map((person) => [person.id, person]),
+  );
+  const selectedRequestQuery = useWorkRequest(requestId);
+  const selectedRequest =
+    selectedRequestQuery.data?.data ??
+    (requests.data?.data ?? []).find((request) => request.id === requestId);
 
-  const createInvitation = async () => {
+  useEffect(() => {
+    const presetRequestId = new URLSearchParams(window.location.search).get(
+      "requestId",
+    );
+    if (presetRequestId) setRequestId(presetRequestId);
+  }, []);
+
+  const createInvitation = async (staffId: string) => {
     if (!requestId || !staffId) {
-      toast.error("Work request and Staff member are required.");
+      toast.error("Choose a request and matching Staff member.");
       return;
     }
     try {
       await create.mutateAsync({ requestId, staffId });
       toast.success("Invitation created.");
-      setRequestId("");
-      setStaffId("");
+      void selectedRequestQuery.refetch();
     } catch (error) {
       toast.error(
         error instanceof Error
@@ -66,6 +98,27 @@ export function ManagerAdminInvitationsPage() {
       );
     }
   };
+
+  const departmentId = selectedRequest?.department?.id;
+  const invitedStaffIds = new Set(
+    (selectedRequest?.staffInvitations ?? []).map(
+      (invitation) => invitation.staffId,
+    ),
+  );
+  const eligibleStaff = (staff.data?.data ?? []).filter((person) => {
+    const hasDepartmentCategory = (person.staffCategories ?? []).some(
+      ({ category }) =>
+        category.departmentId === departmentId ||
+        category.department?.id === departmentId,
+    );
+    return (
+      person.isActive !== false &&
+      person.isDeleted !== true &&
+      selectedRequest?.status === "REQUESTED" &&
+      hasDepartmentCategory &&
+      !invitedStaffIds.has(person.id)
+    );
+  });
 
   const confirmDelete = async () => {
     if (!deleting) return;
@@ -96,35 +149,171 @@ export function ManagerAdminInvitationsPage() {
             Staff invitations
           </h1>
 
-          <section className="mt-6 grid gap-3 rounded-lg border border-border bg-surface p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-            <label
-              className="grid gap-1 text-sm"
-              htmlFor="invitation-request-id"
-            >
-              Work request ID
-              <Input
-                id="invitation-request-id"
+          <section className="mt-6 rounded-lg border border-border bg-surface p-4">
+            <label className="grid gap-1 text-sm" htmlFor="invitation-request">
+              Accepted work request
+              <select
+                id="invitation-request"
                 value={requestId}
                 onChange={(event) => setRequestId(event.target.value)}
-                placeholder="UUID"
-              />
+                className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm"
+              >
+                <option value="">Choose an accepted request</option>
+                {[
+                  ...(requests.data?.data ?? []),
+                  ...(selectedRequest &&
+                  !(requests.data?.data ?? []).some(
+                    (request) => request.id === selectedRequest.id,
+                  )
+                    ? [selectedRequest]
+                    : []),
+                ].map((request) => (
+                  <option key={request.id} value={request.id}>
+                    {request.title} — {request.department?.name} —{" "}
+                    {request.city}, {request.division}
+                  </option>
+                ))}
+              </select>
             </label>
-            <label className="grid gap-1 text-sm" htmlFor="invitation-staff-id">
-              Staff ID
-              <Input
-                id="invitation-staff-id"
-                value={staffId}
-                onChange={(event) => setStaffId(event.target.value)}
-                placeholder="UUID"
-              />
-            </label>
-            <Button
-              disabled={create.isPending}
-              onClick={() => void createInvitation()}
-            >
-              {create.isPending ? "Creating..." : "Create invitation"}
-            </Button>
           </section>
+          {requests.isError || staff.isError || selectedRequestQuery.isError ? (
+            <p className="mt-2 text-sm text-destructive">
+              Could not load request or matching Staff data. Retry and try
+              again.
+            </p>
+          ) : null}
+          {selectedRequest?.status === "REQUESTED" ? (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Showing active Staff assigned to {selectedRequest.department.name}
+              categories. The invite action supplies the IDs automatically.
+            </p>
+          ) : null}
+          <div className="mt-4 overflow-x-auto rounded-lg border border-border bg-surface">
+            {!requestId ? (
+              <EmptyState
+                title="Choose a work request"
+                description="Select an accepted request to see Staff assigned to its department categories."
+              />
+            ) : selectedRequest && selectedRequest.status !== "REQUESTED" ? (
+              <EmptyState
+                title="Accept this request first"
+                description="Staff invitations are available after the request has been accepted and moved to REQUESTED."
+              />
+            ) : requests.isLoading ||
+              staff.isLoading ||
+              selectedRequestQuery.isLoading ? (
+              <LoadingState label="Finding matching Staff..." />
+            ) : selectedRequestQuery.isError || staff.isError ? (
+              <ErrorState
+                title="Could not find matching Staff"
+                onRetry={() => {
+                  void selectedRequestQuery.refetch();
+                  void staff.refetch();
+                }}
+              />
+            ) : eligibleStaff.length === 0 ? (
+              <EmptyState
+                title="No matching Staff available"
+                description="No active Staff member is assigned to this request’s department categories, or all matches have already been invited."
+              />
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Staff member</TableHead>
+                    <TableHead>Division</TableHead>
+                    <TableHead>City / district</TableHead>
+                    <TableHead>Matching categories</TableHead>
+                    <TableHead className="text-right">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {eligibleStaff.map((person) => {
+                    const matchingCategories = (person.staffCategories ?? [])
+                      .map(({ category }) => category)
+                      .filter(
+                        (category) =>
+                          category.departmentId === departmentId ||
+                          category.department?.id === departmentId,
+                      );
+                    return (
+                      <TableRow key={person.id}>
+                        <TableCell>
+                          <button
+                            type="button"
+                            className="text-left font-medium text-primary hover:underline"
+                            onClick={() => setViewingStaff(person)}
+                          >
+                            {person.name}
+                          </button>
+                          <p className="text-xs text-muted-foreground">
+                            {person.email}
+                          </p>
+                        </TableCell>
+                        <TableCell>
+                          {person.division || "Not provided"}
+                        </TableCell>
+                        <TableCell>
+                          {person.district || "Not provided"}
+                        </TableCell>
+                        <TableCell>
+                          {matchingCategories
+                            .map((category) => category.name)
+                            .join(", ")}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            size="sm"
+                            disabled={create.isPending}
+                            onClick={() => void createInvitation(person.id)}
+                          >
+                            {create.isPending ? "Inviting..." : "Invite Staff"}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            )}
+          </div>
+
+          <FoundationDialog
+            open={viewingStaff !== null}
+            onOpenChange={(open) => {
+              if (!open) setViewingStaff(null);
+            }}
+            title={viewingStaff?.name ?? "Staff details"}
+            description="Staff profile and service categories"
+            className="max-w-2xl"
+          >
+            {viewingStaff ? (
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <StaffDetail label="Email" value={viewingStaff.email} />
+                <StaffDetail label="Phone" value={viewingStaff.phone} />
+                <StaffDetail label="Division" value={viewingStaff.division} />
+                <StaffDetail
+                  label="City / district"
+                  value={viewingStaff.district}
+                />
+                <StaffDetail label="Address" value={viewingStaff.address} />
+                <StaffDetail
+                  label="Postal code"
+                  value={viewingStaff.postalCode}
+                />
+                <div className="sm:col-span-2">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Department categories
+                  </dt>
+                  <dd className="mt-1 text-sm">
+                    {(viewingStaff.staffCategories ?? [])
+                      .map(({ category }) => category.name)
+                      .join(", ") || "No categories assigned"}
+                  </dd>
+                </div>
+              </dl>
+            ) : null}
+          </FoundationDialog>
 
           <div className="mt-6">
             <StatusTabs
@@ -177,6 +366,8 @@ export function ManagerAdminInvitationsPage() {
                   <TableRow>
                     <TableHead>Request</TableHead>
                     <TableHead>Staff</TableHead>
+                    <TableHead>Division</TableHead>
+                    <TableHead>City / district</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
@@ -185,9 +376,38 @@ export function ManagerAdminInvitationsPage() {
                   {(query.data?.data ?? []).map((invitation) => (
                     <TableRow key={invitation.id}>
                       <TableCell>
-                        {invitation.request?.title ?? "Work request"}
+                        <Link
+                          href={invitationHref(invitation.id)}
+                          className="font-medium text-primary hover:underline"
+                        >
+                          {invitation.request?.title ?? "Work request"}
+                        </Link>
                       </TableCell>
-                      <TableCell>{invitation.staff?.name ?? "Staff"}</TableCell>
+                      <TableCell>
+                        {staffById.get(invitation.staffId) ? (
+                          <button
+                            type="button"
+                            className="text-left font-medium text-primary hover:underline"
+                            onClick={() =>
+                              setViewingStaff(
+                                staffById.get(invitation.staffId) ?? null,
+                              )
+                            }
+                          >
+                            {invitation.staff?.name ?? "Staff"}
+                          </button>
+                        ) : (
+                          (invitation.staff?.name ?? "Staff")
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {staffById.get(invitation.staffId)?.division ||
+                          "Not provided"}
+                      </TableCell>
+                      <TableCell>
+                        {staffById.get(invitation.staffId)?.district ||
+                          "Not provided"}
+                      </TableCell>
                       <TableCell>
                         <InvitationStatusBadge status={invitation.status} />
                       </TableCell>
@@ -248,5 +468,22 @@ export function ManagerAdminInvitationsPage() {
         />
       </DashboardShell>
     </AuthGuard>
+  );
+}
+
+function StaffDetail({
+  label,
+  value,
+}: {
+  label: string;
+  value?: string | null;
+}) {
+  return (
+    <div>
+      <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {label}
+      </dt>
+      <dd className="mt-1 text-sm">{value || "Not provided"}</dd>
+    </div>
   );
 }

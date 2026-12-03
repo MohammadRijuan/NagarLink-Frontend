@@ -96,6 +96,36 @@ export function listStaff(query: ListQuery) {
   );
 }
 
+export async function listAllStaffRecords() {
+  const firstPage = await listStaff({
+    page: 1,
+    limit: 100,
+    sortBy: "name",
+    sortOrder: "asc",
+  });
+  const totalPages = firstPage.meta?.totalPages ?? 1;
+  if (totalPages <= 1) return firstPage;
+
+  const remainingPages = await Promise.all(
+    Array.from({ length: totalPages - 1 }, (_, index) =>
+      listStaff({
+        page: index + 2,
+        limit: 100,
+        sortBy: "name",
+        sortOrder: "asc",
+      }),
+    ),
+  );
+
+  return {
+    ...firstPage,
+    data: [
+      ...firstPage.data,
+      ...remainingPages.flatMap((response) => response.data),
+    ],
+  };
+}
+
 export function getStaff(id: string) {
   return apiClient<ApiResponse<StaffRecord>>(apiEndpoints.staff.detail(id));
 }

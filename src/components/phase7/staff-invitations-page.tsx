@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AuthGuard } from "@/components/auth/auth-guard";
@@ -112,9 +113,12 @@ export function StaffInvitationsPage() {
                   {(query.data?.data ?? []).map((invitation) => (
                     <TableRow key={invitation.id}>
                       <TableCell className="min-w-48">
-                        <p className="font-medium">
+                        <Link
+                          href={`/dashboard/staff/invitations/${invitation.id}`}
+                          className="font-medium text-primary hover:underline"
+                        >
                           {invitation.request?.title ?? "Work request"}
-                        </p>
+                        </Link>
                         <p className="text-xs text-muted-foreground">
                           {invitation.request?.description}
                         </p>

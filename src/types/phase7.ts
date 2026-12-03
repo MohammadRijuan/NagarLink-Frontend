@@ -14,6 +14,10 @@ export type StaffInvitation = {
     id: string;
     name: string;
     email: string;
+    division?: string | null;
+    district?: string | null;
+    address?: string | null;
+    postalCode?: string | null;
   };
   request?: {
     id: string;

@@ -34,6 +34,7 @@ export const apiEndpoints = {
   workRequest: {
     collection: "/work-request",
     detail: (id: string) => `/work-request/${id}`,
+    status: (id: string) => `/work-request/${id}/status`,
   },
   department: {
     collection: "/departments",

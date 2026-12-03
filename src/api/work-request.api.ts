@@ -60,13 +60,13 @@ export async function deleteWorkRequest(id: string) {
 
 export async function updateWorkRequestStatus(
   id: string,
-  payload: {
-    status: "PENDING" | "REQUESTED" | "ACCEPTED" | "CITIZEN_ACCEPTED" | "CITIZEN_DECLINED" | "ADVANCE_PAID" | "ASSIGNED" | "COMPLETED" | "REJECTED";
-    rejectionReason?: string;
-  },
+  payload: { status: WorkRequest["status"]; rejectionReason?: string },
 ) {
   return apiClient<ApiResponse<WorkRequest>>(
-    `${apiEndpoints.workRequest.detail(id)}/status`,
-    { method: "PATCH", body: payload },
+    apiEndpoints.workRequest.status(id),
+    {
+      method: "PATCH",
+      body: payload,
+    },
   );
 }
