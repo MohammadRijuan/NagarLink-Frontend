@@ -59,4 +59,9 @@ export const apiEndpoints = {
     detail: (id: string) => `/quotation/${id}`,
     status: (id: string) => `/quotation/${id}/status`,
   },
+  payment: {
+    create: "/payments/create",
+    detail: (id: string) => `/payments/${id}`,
+    approve: (id: string) => `/payments/${id}/approve`,
+  },
 } as const;

@@ -1,3 +1,5 @@
+import type { PaymentSummary } from "@/types/payment";
+
 export type WorkRequestStatus =
   | "PENDING"
   | "REQUESTED"
@@ -50,7 +52,7 @@ export type WorkRequest = {
     staffId: string;
     status: "REQUESTED" | "ACCEPTED" | "REJECTED";
   }>;
-  payments?: unknown[];
+  payments?: PaymentSummary[];
 };
 
 export type CreateWorkRequestPayload = {

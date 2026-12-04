@@ -363,12 +363,66 @@ returned and there is no inactive filtering.
 | Method | Path | Access | Request body / result |
 |---|---|---|---|
 | `POST` | `/quotation` | `STAFF` | `requestId` (UUID), `proposedFee` (positive finite number). |
-| `POST` | `/quotation/select` | `CITIZEN` | `quotationId` (UUID). Selects a quotation; it does not itself call the payment gateway. |
-| `GET` | `/quotation` | `ADMIN`, `MANAGER` | List quotations. Supports list query parameters where implemented. |
+| `POST` | `/quotation/select` | `CITIZEN` | `quotationId` (UUID). Selects an administratively approved quotation; it does not itself call the payment gateway. |
+| `GET` | `/quotation` | `ADMIN`, `MANAGER` | List all quotations. Supports `page`, `limit`, and `status`. |
+| `GET` | `/quotation/my-quotations` | `STAFF` | List quotations owned by the authenticated Staff user. Supports `page`, `limit`, `status`, `sortBy`, and `sortOrder`. |
 | `GET` | `/quotation/:id` | `STAFF`, `ADMIN`, `MANAGER` | Get a quotation by UUID. |
-| `PATCH` | `/quotation/:id` | `STAFF` | Update `proposedFee` (positive number); status is not Staff-editable. |
+| `PATCH` | `/quotation/:id` | `STAFF` | `proposedFee` (positive number) only. Staff cannot change `status`. |
 | `PATCH` | `/quotation/:id/status` | `ADMIN`, `MANAGER` | Set `status` to `PENDING`, `APPROVED`, or `REJECTED`. |
-| `DELETE` | `/quotation/:id` | `ADMIN` | Delete a `PENDING` quotation. Other statuses cannot be deleted. |
+| `DELETE` | `/quotation/:id` | `ADMIN` | Delete a quotation. |
+
+Staff quotation creation requires:
+
+1. An existing work request.
+2. Work-request status exactly `REQUESTED`.
+3. An invitation for the authenticated Staff user.
+4. Invitation status exactly `ACCEPTED`.
+5. No existing quotation by that Staff user for the request.
+
+These conditions are enforced by the service and the Prisma
+`@@unique([requestId, staffId])` constraint remains intact.
+
+Staff-owned listing returns only quotations where `staffId` equals the
+authenticated user. It returns the same paginated envelope convention:
+
+```json
+{
+  "success": true,
+  "statusCode": 200,
+  "message": "Staff quotations retrieved successfully",
+  "data": [],
+  "meta": {
+    "page": 1,
+    "limit": 10,
+    "total": 0,
+    "totalPages": 0
+  }
+}
+```
+
+Current quotation status behavior:
+
+- Quotation values are `PENDING`, `APPROVED`, and `REJECTED`.
+- Manager/Admin may set any of these values, but only while the quotation is
+  `PENDING`.
+- Citizen selection accepts only `APPROVED`.
+- Selection atomically reserves the work request, sets its status to
+ `CITIZEN_ACCEPTED`, keeps the selected quotation at `APPROVED`, and rejects
+ other `PENDING` or `APPROVED` quotations for the request.
+
+Administrative approval is now the distinction: Manager/Admin reviews a
+quotation from `PENDING` and may set it to `APPROVED` or `REJECTED`.
+`APPROVED` means the quotation is eligible for Citizen selection.
+Citizen selection does not change an already-approved quotation to a
+different status. It selects it and transitions the work request to
+`CITIZEN_ACCEPTED`.
+
+The all-quotation service currently returns `{ data, meta }`, while the
+controller passes that object as the success envelope's `data` field. This is
+inconsistent with list endpoints that return `data` and `meta` at the top level.
+The recommended contract is to standardize the top-level success response to
+`data` plus `meta`; this requires an explicit client-compatibility decision
+before changing the existing all-quotation controller/service shape.
 
 ### Payments — `/payments`
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useForm } from "@tanstack/react-form";
-import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { FoundationDialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useCreatePaymentSession } from "@/hooks/use-payment";
 import { useSelectQuotation } from "@/hooks/use-phase7";
 import {
   useDeleteWorkRequest,
@@ -30,6 +31,10 @@ import {
   getDashboardNavigation,
   getDashboardRoleConfig,
 } from "@/routes/dashboard";
+import {
+  retainPaymentId,
+  verifyPaymentSessionStorage,
+} from "@/utils/payment-session";
 import { updateWorkRequestSchema } from "@/validations/work-request";
 import {
   deleteErrorMessage,
@@ -48,6 +53,9 @@ export function WorkRequestDetailPage({ id }: { id: string }) {
     null,
   );
   const selectQuotation = useSelectQuotation();
+  const createPayment = useCreatePaymentSession();
+  const [paymentError, setPaymentError] = useState("");
+  const [confirmingPayment, setConfirmingPayment] = useState(false);
   const request = query.data?.data;
   const roleConfig = getDashboardRoleConfig("CITIZEN");
 
@@ -134,6 +142,35 @@ export function WorkRequestDetailPage({ id }: { id: string }) {
             : "Could not select the quotation.";
       toast.error(message);
       setServerError(message);
+    }
+  };
+
+  const startPayment = async () => {
+    setPaymentError("");
+    try {
+      verifyPaymentSessionStorage();
+      const response = await createPayment.mutateAsync(id);
+      const { paymentId, paymentUrl } = response.data;
+      if (!paymentId || !paymentUrl) {
+        throw new Error(
+          "The backend did not return a complete payment session.",
+        );
+      }
+      retainPaymentId(paymentId);
+      window.location.assign(paymentUrl);
+    } catch (error) {
+      const message =
+        error instanceof ApiClientError
+          ? error.statusCode === 409
+            ? "A payment is already processing or awaiting review. Check its status before trying again."
+            : error.statusCode === 400
+              ? error.message
+              : error.message
+          : error instanceof Error
+            ? error.message
+            : "Could not start the payment session. Try again.";
+      setPaymentError(message);
+      toast.error(message);
     }
   };
 
@@ -316,6 +353,120 @@ export function WorkRequestDetailPage({ id }: { id: string }) {
                   </div>
                 )}
               </section>
+
+              {request.selectedQuotationId &&
+              request.status === "CITIZEN_ACCEPTED" ? (
+                <section className="mt-6 rounded-lg border border-border bg-surface p-5">
+                  <h2 className="font-heading text-lg font-semibold">
+                    Advance payment
+                  </h2>
+                  {(() => {
+                    const selected = request.quotations?.find(
+                      (quotation) =>
+                        quotation.id === request.selectedQuotationId,
+                    );
+                    if (!selected) {
+                      return (
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          The selected quotation details are not available.
+                          Refresh this request or contact support before paying.
+                        </p>
+                      );
+                    }
+                    const fee = Number(selected.proposedFee);
+                    const advance = Number.isFinite(fee)
+                      ? Math.round((fee * 0.15 + Number.EPSILON) * 100) / 100
+                      : null;
+                    return (
+                      <>
+                        <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+                          <div>
+                            <dt className="text-muted-foreground">
+                              Selected quotation
+                            </dt>
+                            <dd className="mt-1 font-semibold">
+                              BDT {fee.toFixed(2)}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-muted-foreground">
+                              Advance (15%)
+                            </dt>
+                            <dd className="mt-1 font-semibold">
+                              {advance === null
+                                ? "Unavailable"
+                                : `BDT ${advance.toFixed(2)}`}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-muted-foreground">
+                              Minimum advance
+                            </dt>
+                            <dd className="mt-1 font-semibold">BDT 10.00</dd>
+                          </div>
+                        </dl>
+                        <p className="mt-3 text-xs text-muted-foreground">
+                          The backend calculates and confirms the final amount.
+                          An advance below BDT 10 cannot be processed.
+                        </p>
+                        {paymentError ? (
+                          <p
+                            className="mt-3 text-sm text-destructive"
+                            role="alert"
+                          >
+                            {paymentError}
+                          </p>
+                        ) : null}
+                        <Button
+                          className="mt-4"
+                          onClick={() => setConfirmingPayment(true)}
+                          disabled={
+                            createPayment.isPending ||
+                            advance === null ||
+                            advance < 10
+                          }
+                        >
+                          <ExternalLink className="size-4" aria-hidden="true" />
+                          {createPayment.isPending
+                            ? "Preparing secure checkout..."
+                            : "Continue to payment"}
+                        </Button>
+                        <FoundationDialog
+                          open={confirmingPayment}
+                          onOpenChange={setConfirmingPayment}
+                          title="Continue to secure payment?"
+                          description="The backend will create a payment session using the selected quotation and confirm the final advance amount."
+                          footer={
+                            <>
+                              <Button
+                                variant="outline"
+                                onClick={() => setConfirmingPayment(false)}
+                                disabled={createPayment.isPending}
+                              >
+                                Go back
+                              </Button>
+                              <Button
+                                onClick={() => void startPayment()}
+                                disabled={createPayment.isPending}
+                              >
+                                {createPayment.isPending
+                                  ? "Preparing checkout..."
+                                  : "Continue"}
+                              </Button>
+                            </>
+                          }
+                        >
+                          <p className="text-sm text-muted-foreground">
+                            Display estimate: BDT{" "}
+                            {advance?.toFixed(2) ?? "unavailable"}. This
+                            estimate is not a payment confirmation.
+                          </p>
+                        </FoundationDialog>
+                      </>
+                    );
+                  })()}
+                </section>
+              ) : null}
             </>
           )}
         </div>

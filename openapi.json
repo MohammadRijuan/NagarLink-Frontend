@@ -748,7 +748,7 @@
       "delete": {
         "tags": ["Quotations"],
         "summary": "Delete quotation",
-        "description": "Requires ADMIN. Only PENDING quotations can be deleted.",
+        "description": "Requires ADMIN.",
         "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
         "responses": { "200": { "$ref": "#/components/responses/Success" } }
       }

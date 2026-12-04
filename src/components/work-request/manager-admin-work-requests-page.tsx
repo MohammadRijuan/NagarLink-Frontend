@@ -24,12 +24,14 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   useUpdateWorkRequestStatus,
+  useWorkRequest,
   useWorkRequests,
 } from "@/hooks/use-work-request";
 import { useAuth } from "@/providers/auth-provider";
 import { adminRoutes } from "@/routes/admin";
 import { getDashboardNavigation } from "@/routes/dashboard";
 import { managerRoutes } from "@/routes/manager";
+import { paymentRequiresReview } from "@/types/payment";
 import type { WorkRequest, WorkRequestStatus } from "@/types/work-request";
 import { WorkRequestStatusBadge } from "./work-request-status";
 
@@ -54,6 +56,8 @@ export function ManagerAdminWorkRequestsPage() {
     searchTerm: searchTerm.trim() || undefined,
     status: filter === "ALL" ? undefined : filter,
   });
+  const viewingDetailQuery = useWorkRequest(viewing?.id ?? "");
+  const viewingDetail = viewingDetailQuery.data?.data;
   const statusMutation = useUpdateWorkRequestStatus();
 
   const updateStatus = async (
@@ -360,6 +364,80 @@ export function ManagerAdminWorkRequestsPage() {
                     <Detail label="Postal code" value={viewing.postalCode} />
                     <Detail label="Status" value={viewing.status} />
                   </dl>
+                ) : null}
+                {!isRejecting ? (
+                  <section className="border-t border-border pt-4">
+                    <h3 className="font-heading text-base font-semibold">
+                      Payments
+                    </h3>
+                    {viewingDetailQuery.isLoading ? (
+                      <div className="mt-3">
+                        <LoadingState label="Loading request payments..." />
+                      </div>
+                    ) : viewingDetailQuery.isError ? (
+                      <ErrorState
+                        title="Could not load request payments"
+                        description={viewingDetailQuery.error.message}
+                        onRetry={() => void viewingDetailQuery.refetch()}
+                      />
+                    ) : viewingDetail?.payments === undefined ? (
+                      <p className="mt-2 text-sm text-warning">
+                        Payment records were not included in this work-request
+                        response.
+                      </p>
+                    ) : viewingDetail.payments.length === 0 ? (
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        No payments are attached to this request.
+                      </p>
+                    ) : (
+                      <ul className="mt-3 divide-y divide-border rounded-md border border-border">
+                        {viewingDetail.payments.map((payment) => {
+                          const reviewRequired = paymentRequiresReview(
+                            payment.gatewayResponse,
+                          );
+                          const amount = Number(payment.amount);
+                          const hasAmount =
+                            payment.amount !== undefined &&
+                            Number.isFinite(amount);
+                          const createdAt = payment.createdAt
+                            ? new Date(payment.createdAt)
+                            : undefined;
+                          const createdAtLabel =
+                            createdAt && !Number.isNaN(createdAt.getTime())
+                              ? createdAt.toLocaleString("en-BD")
+                              : undefined;
+                          return (
+                            <li
+                              key={payment.id}
+                              className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between"
+                            >
+                              <div className="text-sm">
+                                <p className="font-medium">
+                                  {payment.status ?? "Status unavailable"}
+                                  {payment.status === "PENDING" &&
+                                  reviewRequired
+                                    ? " · Review required"
+                                    : ""}
+                                </p>
+                                <p className="mt-1 text-muted-foreground">
+                                  {hasAmount
+                                    ? `BDT ${amount.toFixed(2)}`
+                                    : "Amount unavailable"}
+                                  {createdAtLabel ? ` · ${createdAtLabel}` : ""}
+                                </p>
+                              </div>
+                              <Link
+                                className="inline-flex h-9 items-center justify-center rounded-md border border-border px-3 text-sm font-medium hover:bg-muted"
+                                href={`/dashboard/payments/${encodeURIComponent(payment.id)}`}
+                              >
+                                Payment details
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </section>
                 ) : null}
               </div>
             ) : null}
