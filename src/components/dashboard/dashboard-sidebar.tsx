@@ -3,9 +3,11 @@
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowUpRight,
+  BriefcaseBusiness,
   Building2,
   FileCheck2,
   LayoutDashboard,
+  MessageSquareText,
   Search,
   Tags,
   UserRoundCog,
@@ -24,6 +26,8 @@ const navigationIcons: Record<DashboardNavigationItem["icon"], LucideIcon> = {
   applications: FileCheck2,
   departments: Building2,
   categories: Tags,
+  assignments: BriefcaseBusiness,
+  feedback: MessageSquareText,
 };
 
 export function DashboardSidebar({

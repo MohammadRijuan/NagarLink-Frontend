@@ -924,19 +924,19 @@
       }
     },
     "/work-attachments/assignments/{assignmentId}": {
-      "x-implementation-status": "declared-but-not-mounted-correctly",
+      "x-implementation-status": "mounted-observed-2026-12-12",
       "parameters": [{ "$ref": "#/components/parameters/AssignmentId" }],
       "get": {
         "tags": ["Work attachments"],
         "summary": "List assignment attachments",
-        "description": "Declared in workAttachment.route.ts but not currently mounted to the Express app. Intended access: CITIZEN, STAFF, MANAGER, ADMIN.",
+        "description": "Intended access: CITIZEN, STAFF, MANAGER, ADMIN. Live unauthenticated probe returned 401; a nonexistent route returned 404, indicating this path is mounted.",
         "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
         "responses": { "200": { "$ref": "#/components/responses/Success" } }
       },
       "post": {
         "tags": ["Work attachments"],
         "summary": "Upload assignment attachment",
-        "description": "Declared in workAttachment.route.ts but not currently mounted to the Express app. Intended access: assigned STAFF. Multipart field name: file.",
+        "description": "Intended access: assigned STAFF. Multipart field name: file. Live unauthenticated probe returned 401; a nonexistent route returned 404, indicating this path is mounted.",
         "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
         "requestBody": {
           "required": true,
@@ -956,36 +956,36 @@
       }
     },
     "/work-attachments/{id}": {
-      "x-implementation-status": "declared-but-not-mounted-correctly",
+      "x-implementation-status": "mounted-observed-2026-12-12",
       "parameters": [{ "$ref": "#/components/parameters/Id" }],
       "get": {
         "tags": ["Work attachments"],
         "summary": "Get attachment",
-        "description": "Declared in workAttachment.route.ts but not currently mounted to the Express app.",
+        "description": "Live unauthenticated probe returned 401; a nonexistent route returned 404, indicating this path is mounted.",
         "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
         "responses": { "200": { "$ref": "#/components/responses/Success" } }
       },
       "delete": {
         "tags": ["Work attachments"],
         "summary": "Delete attachment",
-        "description": "Declared in workAttachment.route.ts but not currently mounted to the Express app.",
+        "description": "Live unauthenticated probe returned 401; a nonexistent route returned 404, indicating this path is mounted.",
         "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
         "responses": { "200": { "$ref": "#/components/responses/Success" } }
       }
     },
     "/feedback": {
-      "x-implementation-status": "declared-but-not-mounted",
+      "x-implementation-status": "mounted-observed-2026-12-12",
       "get": {
         "tags": ["Feedback"],
         "summary": "List feedback",
-        "description": "Requires MANAGER or ADMIN. This router is not currently mounted in the Express app.",
+        "description": "Requires MANAGER or ADMIN. Live unauthenticated probe returned 401; a nonexistent route returned 404, indicating this path is mounted.",
         "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
         "responses": { "200": { "$ref": "#/components/responses/Success" } }
       },
       "post": {
         "tags": ["Feedback"],
         "summary": "Create feedback",
-        "description": "Requires CITIZEN. This router is not currently mounted in the Express app.",
+        "description": "Requires CITIZEN. Live unauthenticated probe returned 401; a nonexistent route returned 404, indicating this path is mounted.",
         "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
         "requestBody": {
           "required": true,
@@ -999,22 +999,22 @@
       }
     },
     "/feedback/my-feedback": {
-      "x-implementation-status": "declared-but-not-mounted",
+      "x-implementation-status": "mounted-observed-2026-12-12",
       "get": {
         "tags": ["Feedback"],
         "summary": "List current citizen's feedback",
-        "description": "Requires CITIZEN. This router is not currently mounted in the Express app.",
+        "description": "Requires CITIZEN. Live unauthenticated probe returned 401; a nonexistent route returned 404, indicating this path is mounted.",
         "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
         "responses": { "200": { "$ref": "#/components/responses/Success" } }
       }
     },
     "/feedback/staff/{staffId}": {
-      "x-implementation-status": "declared-but-not-mounted",
+      "x-implementation-status": "mounted-observed-2026-12-12",
       "parameters": [{ "$ref": "#/components/parameters/StaffId" }],
       "get": {
         "tags": ["Feedback"],
         "summary": "List feedback for staff member",
-        "description": "Requires STAFF, MANAGER, or ADMIN. This router is not currently mounted in the Express app.",
+        "description": "Requires STAFF, MANAGER, or ADMIN. Live unauthenticated probe returned 401; a nonexistent route returned 404, indicating this path is mounted.",
         "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
         "responses": { "200": { "$ref": "#/components/responses/Success" } }
       }

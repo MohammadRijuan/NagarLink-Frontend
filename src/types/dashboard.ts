@@ -8,6 +8,8 @@ export type DashboardNavigationItem = {
     | "staff"
     | "applications"
     | "departments"
-    | "categories";
+    | "categories"
+    | "assignments"
+    | "feedback";
   kind: "dashboard" | "public";
 };

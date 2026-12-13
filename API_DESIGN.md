@@ -60,24 +60,21 @@ those alternative paths are **not implemented**.
 
 ## OpenAPI and Postman assets
 
-- [OpenAPI 3.0 specification](./docs/openapi.json) — import into Swagger Editor,
+- [OpenAPI 3.0 specification](./openapi.json) — import into Swagger Editor,
   Swagger UI, or Postman to browse and exercise the API.
 - [Postman collection](./NagarLink.postman_collection.json) — authentication,
   administration, workflow, payment, assignment, attachment, and feedback examples.
-- [Local Postman environment](./docs/postman/NagarLink.local.postman_environment.json)
-  — variable placeholders for a local instance; fill tokens and resource IDs
-  after creating the corresponding records.
 
-Import the collection and environment into Postman, choose the local
-environment, and provide `email`, `password`, and `departmentId`. After email
-verification or login, the collection saves the returned token to
-`accessToken`. Use a citizen token for work requests, quotation selection, and
-payments; use a staff token to submit quotations. Replace the single
-`accessToken` value when switching accounts/roles.
+Import the collection into Postman and set its `baseUrl`, `email`, `password`,
+and `departmentId` variables for your environment. After email verification or
+login, the collection saves the returned token to `accessToken`. Use a citizen
+token for work requests, quotation selection, and payments; use a staff token
+to submit quotations. Replace the single `accessToken` value when switching
+accounts/roles.
 
 Swagger UI is not currently mounted as an application route. To view the
 specification interactively, open it in Swagger Editor or configure a local
-Swagger UI instance to load `docs/openapi.json`.
+Swagger UI instance to load `openapi.json`.
 
 ## 2. Authentication and roles
 

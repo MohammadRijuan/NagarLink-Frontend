@@ -1,6 +1,6 @@
-# NagarLink Backend
+# NagarLink Web Frontend
 
-NagarLink is a service marketplace that connects customers who need work done with skilled service providers who want to offer their services and earn.
+This repository contains the NagarLink service marketplace frontend, built with Next.js App Router, React, and TypeScript. The separate backend remains the source of truth for identity, permissions, payment verification, and workflow state.
 
 The platform allows citizens to create work requests, compare quotations, select service providers, make advance payments, track assignments, review completed work, and submit feedback. Managers coordinate staff and service operations, while administrators oversee the platform.
 
@@ -18,20 +18,18 @@ The platform allows citizens to create work requests, compare quotations, select
 - **Completion review:** Staff submit completed work for Manager/Admin review.
 - **Feedback system:** Citizens can rate completed assignments and provide comments.
 
-## Technology Stack
+## Frontend Technology Stack
 
 | Category | Technologies |
 |---|---|
-| Runtime | Node.js |
-| Backend Framework | Express.js |
-| Language | TypeScript |
-| Database | PostgreSQL |
-| ORM | Prisma |
-| Caching / Temporary Storage | Redis |
-| Authentication | JWT |
-| File Upload | Multer |
-| Cloud Storage | Cloudinary |
-| Payment Gateway | SSLCommerz |
+| Framework | Next.js 16 App Router |
+| UI | React 19, TypeScript, Tailwind CSS 4, Base UI |
+| API requests | ofetch |
+| Server state | TanStack Query |
+| Forms and validation | TanStack Form, Zod |
+| Feedback and icons | Sonner, Lucide React |
+| OAuth | Google ID-token flow through the backend |
+| Payments | SSLCommerz session creation through the backend |
 
 ## User Roles
 
@@ -257,12 +255,33 @@ The API uses the following base prefix:
 The API documentation is maintained in the following files:
 
 - **API Design:** [`API_DESIGN.md`](./API_DESIGN.md)
-- **OpenAPI Specification:** [`docs/openapi.json`](./docs/openapi.json)
+- **OpenAPI Specification:** [`openapi.json`](./openapi.json)
 - **Postman Collection:** [`NagarLink.postman_collection.json`](./NagarLink.postman_collection.json)
+- **Frontend API coverage:** [`API_COVERAGE.md`](./API_COVERAGE.md)
 
 The OpenAPI specification provides a machine-readable API contract, while the Postman collection contains example requests for API testing.
 
-## Local Setup
+## Frontend Local Setup
+
+Install Node.js and npm, then copy `.env.example` to `.env.local` and set:
+
+```env
+NEXT_PUBLIC_API_BASE_URL=http://localhost:5000/api/v1
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=
+```
+
+The API base URL must include `/api/v1`. The Google client ID is public and optional for email/password use. Never put backend secrets in `NEXT_PUBLIC_` variables. `.env*` files are ignored by Git.
+
+Install and run the frontend:
+
+```bash
+npm install
+npm run dev
+```
+
+The frontend runs at `http://localhost:3000`. For release checks and a production server, use `npm run typecheck`, `npm run lint`, `npm run build`, and `npm run start`. Configure the backend's credentialed CORS allowlist for the frontend origin; production origins and cookies must use HTTPS. See [API_COVERAGE.md](./API_COVERAGE.md) for verification limits.
+
+## Backend API Setup Reference
 
 ### Prerequisites
 

@@ -1,4 +1,9 @@
-import { type FetchOptions, type FetchResponse, ofetch } from "ofetch";
+import {
+  type FetchOptions,
+  type FetchRequest,
+  type FetchResponse,
+  ofetch,
+} from "ofetch";
 import type { ApiErrorBody } from "@/types/api";
 
 export class ApiClientError extends Error {
@@ -61,12 +66,24 @@ async function refreshAccessToken() {
   return refreshPromise;
 }
 
+// Auth actions must not recursively start another refresh attempt.
+function canRefreshRequest(request: FetchRequest) {
+  const path = String(request);
+  return ![
+    "/auth/refresh-token",
+    "/auth/login",
+    "/auth/register",
+    "/auth/google",
+    "/auth/logout",
+  ].some((excludedPath) => path.includes(excludedPath));
+}
+
 type ApiResponseLike<T> = {
   data?: T;
   accessToken?: string;
 };
 
-export const apiClient = ofetch.create({
+const fetchClient = ofetch.create({
   baseURL: apiBaseUrl,
   credentials: "include",
   headers: {
@@ -86,18 +103,8 @@ export const apiClient = ofetch.create({
       requestOptions.headers.set("Authorization", `Bearer ${accessToken}`);
     }
   },
-  async onResponseError({ request, response }) {
+  async onResponseError({ response }) {
     const body = response._data as ApiErrorBody | undefined;
-
-    if (
-      response.status === 401 &&
-      !String(request).includes("/auth/refresh-token") &&
-      !String(request).includes("/auth/login") &&
-      !String(request).includes("/auth/register") &&
-      !String(request).includes("/auth/google")
-    ) {
-      await refreshAccessToken();
-    }
 
     throw new ApiClientError(
       body?.message ?? "The request could not be completed.",
@@ -107,3 +114,28 @@ export const apiClient = ofetch.create({
     );
   },
 });
+
+export async function apiClient<T>(
+  request: FetchRequest,
+  options?: FetchOptions<"json">,
+): Promise<T> {
+  try {
+    return await fetchClient<T>(request, options);
+  } catch (error) {
+    if (
+      !(error instanceof ApiClientError) ||
+      error.statusCode !== 401 ||
+      !canRefreshRequest(request)
+    ) {
+      throw error;
+    }
+
+    const token = await refreshAccessToken();
+    if (!token) throw error;
+
+    // Retry the failed operation once with the refreshed in-memory token.
+    const headers = new Headers(options?.headers);
+    headers.set("Authorization", `Bearer ${token}`);
+    return fetchClient<T>(request, { ...options, headers });
+  }
+}

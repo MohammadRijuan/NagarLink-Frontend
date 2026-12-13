@@ -8,4 +8,7 @@ export const managerRoutes = {
   invitationDetail: (id: string) => `/dashboard/manager/invitations/${id}`,
   quotations: "/dashboard/manager/quotations",
   quotationDetail: (id: string) => `/dashboard/manager/quotations/${id}`,
+  assignments: "/dashboard/manager/assignments",
+  assignmentDetail: (id: string) => `/dashboard/manager/assignments/${id}`,
+  feedback: "/dashboard/manager/feedback",
 } as const;

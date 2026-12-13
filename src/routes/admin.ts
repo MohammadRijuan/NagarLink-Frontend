@@ -10,4 +10,7 @@ export const adminRoutes = {
   invitationDetail: (id: string) => `/dashboard/admin/invitations/${id}`,
   quotations: "/dashboard/admin/quotations",
   quotationDetail: (id: string) => `/dashboard/admin/quotations/${id}`,
+  assignments: "/dashboard/admin/assignments",
+  assignmentDetail: (id: string) => `/dashboard/admin/assignments/${id}`,
+  feedback: "/dashboard/admin/feedback",
 } as const;

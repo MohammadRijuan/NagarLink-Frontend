@@ -64,4 +64,20 @@ export const apiEndpoints = {
     detail: (id: string) => `/payments/${id}`,
     approve: (id: string) => `/payments/${id}/approve`,
   },
+  assignment: {
+    collection: "/assignments",
+    detail: (id: string) => `/assignments/${id}`,
+    submitCompletion: (id: string) => `/assignments/${id}/submit-completion`,
+    review: (id: string) => `/assignments/${id}/review`,
+  },
+  workAttachment: {
+    collection: (assignmentId: string) =>
+      `/work-attachments/assignments/${assignmentId}`,
+    detail: (id: string) => `/work-attachments/${id}`,
+  },
+  feedback: {
+    collection: "/feedback",
+    mine: "/feedback/my-feedback",
+    staff: (staffId: string) => `/feedback/staff/${staffId}`,
+  },
 } as const;

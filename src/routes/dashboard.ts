@@ -35,7 +35,7 @@ const dashboardRoleConfig = {
     dashboardTitle: "Provider overview",
     heading: "Your provider dashboard",
     introduction:
-      "This is your service-provider workspace. Invitations, quotations, assigned work, and completion tools are not part of this phase.",
+      "Manage invitations and quotations, then follow assigned work and submit completed assignments for review.",
     activityTitle: "Your provider activity",
     publicLinkLabel: "Provider information",
     publicLinkHref: "/#become-a-provider",
@@ -46,7 +46,7 @@ const dashboardRoleConfig = {
     dashboardTitle: "Manager overview",
     heading: "Your coordination workspace",
     introduction:
-      "This workspace provides your account context. Request coordination, staff invitations, and completion review belong to later approved phases.",
+      "Coordinate work requests, invitations, quotations, and assignment completion reviews.",
     activityTitle: "Operational activity",
     publicLinkLabel: "Visit NagarLink",
     publicLinkHref: sharedRoutes.root,
@@ -57,7 +57,7 @@ const dashboardRoleConfig = {
     dashboardTitle: "Admin overview",
     heading: "Your platform workspace",
     introduction:
-      "This workspace provides your account context. User, staff, and platform-administration tools are outside the scope of this phase.",
+      "Review platform activity, manage users and staff, and oversee assignment completion.",
     activityTitle: "Platform activity",
     publicLinkLabel: "Visit NagarLink",
     publicLinkHref: sharedRoutes.root,
@@ -84,6 +84,18 @@ export function getDashboardNavigation(
         label: "My work requests",
         href: citizenRoutes.workRequests,
         icon: "overview",
+        kind: "dashboard",
+      },
+      {
+        label: "Assignments",
+        href: citizenRoutes.assignments,
+        icon: "assignments",
+        kind: "dashboard",
+      },
+      {
+        label: "My feedback",
+        href: citizenRoutes.feedback,
+        icon: "feedback",
         kind: "dashboard",
       },
       {
@@ -115,6 +127,18 @@ export function getDashboardNavigation(
         kind: "dashboard",
       },
       {
+        label: "Assignments",
+        href: staffRoutes.assignments,
+        icon: "assignments",
+        kind: "dashboard",
+      },
+      {
+        label: "Feedback",
+        href: staffRoutes.feedback,
+        icon: "feedback",
+        kind: "dashboard",
+      },
+      {
         label: "My profile",
         href: staffRoutes.profile,
         icon: "staff",
@@ -140,6 +164,18 @@ export function getDashboardNavigation(
         label: "Work requests",
         href: managerRoutes.workRequests,
         icon: "overview",
+        kind: "dashboard",
+      },
+      {
+        label: "Assignments",
+        href: managerRoutes.assignments,
+        icon: "assignments",
+        kind: "dashboard",
+      },
+      {
+        label: "Feedback",
+        href: managerRoutes.feedback,
+        icon: "feedback",
         kind: "dashboard",
       },
       {
@@ -192,6 +228,18 @@ export function getDashboardNavigation(
         label: "Work requests",
         href: adminRoutes.workRequests,
         icon: "overview",
+        kind: "dashboard",
+      },
+      {
+        label: "Assignments",
+        href: adminRoutes.assignments,
+        icon: "assignments",
+        kind: "dashboard",
+      },
+      {
+        label: "Feedback",
+        href: adminRoutes.feedback,
+        icon: "feedback",
         kind: "dashboard",
       },
       {

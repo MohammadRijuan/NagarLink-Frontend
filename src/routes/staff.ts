@@ -5,4 +5,7 @@ export const staffRoutes = {
   quotations: "/dashboard/staff/quotations",
   invitationDetail: (id: string) => `/dashboard/staff/invitations/${id}`,
   quotationDetail: (id: string) => `/dashboard/staff/quotations/${id}`,
+  assignments: "/dashboard/staff/assignments",
+  assignmentDetail: (id: string) => `/dashboard/staff/assignments/${id}`,
+  feedback: "/dashboard/staff/feedback",
 } as const;
