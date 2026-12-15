@@ -1,7 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { EmptyState } from "@/components/shared/empty-state";
+import { DashboardStats } from "@/components/dashboard/dashboard-stats";
 import {
   getDashboardNavigation,
   getDashboardRoleConfig,
@@ -46,11 +46,8 @@ export function DashboardOverview({ userRole }: { userRole: UserRole }) {
               {config.activityTitle}
             </h2>
           </div>
-          <div className="mt-4 rounded-2xl border border-border bg-surface">
-            <EmptyState
-              title="No dashboard summary is available"
-              description="The documented API does not provide role-specific dashboard summaries. No statistics or sample records are shown here."
-            />
+          <div className="mt-4">
+            <DashboardStats />
           </div>
         </section>
       </div>

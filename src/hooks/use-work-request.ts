@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createWorkRequest,
+  declineWorkRequest,
   deleteWorkRequest,
   getWorkRequest,
   listWorkRequests,
@@ -87,6 +88,20 @@ export function useUpdateWorkRequestStatus() {
       void queryClient.invalidateQueries({
         queryKey: workRequestKeys.detail(variables.id),
       });
+    },
+  });
+}
+
+export function useDeclineWorkRequest(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => declineWorkRequest(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: workRequestKeys.detail(id),
+      });
+      void queryClient.invalidateQueries({ queryKey: workRequestKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }

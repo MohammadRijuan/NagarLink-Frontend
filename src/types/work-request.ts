@@ -43,6 +43,7 @@ export type WorkRequest = {
     status: "PENDING" | "APPROVED" | "REJECTED";
     requestId: string;
     staffId: string;
+    staff?: { id: string; name: string };
     createdAt?: string;
     updatedAt?: string;
   }>;
@@ -50,6 +51,7 @@ export type WorkRequest = {
     id: string;
     requestId: string;
     staffId: string;
+    staff?: { id: string; name: string };
     status: "REQUESTED" | "ACCEPTED" | "REJECTED";
   }>;
   payments?: PaymentSummary[];

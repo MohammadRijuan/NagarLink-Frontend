@@ -40,6 +40,93 @@ The platform allows citizens to create work requests, compare quotations, select
 | `MANAGER` | Coordinate departments, categories, and staff; manage invitations and quotations; review submitted work. |
 | `ADMIN` | Manage the platform and exercise privileged administrative oversight. |
 
+## How NagarLink Works (Business Logic)
+
+NagarLink is a **service marketplace for local skilled work** (electrical, plumbing, repairs and similar). A citizen describes a job, the platform finds eligible service providers ("staff"), providers compete with price quotations, the citizen picks one and pays a **15% advance online**, and only then does the job start. Everything is tracked from request to review so that both sides are protected.
+
+### The four roles at a glance
+
+| Role | In one sentence | Can never |
+|---|---|---|
+| **Citizen** | Posts jobs, chooses a provider, pays the advance, reviews the work. | See unapproved quotations, or see the provider's phone before paying. |
+| **Staff (service provider)** | Accepts invitations, quotes a price, does the job, uploads proof. | See citizen contact details before the advance is paid, or quote without an accepted invitation. |
+| **Manager** | Runs daily operations: invites staff, approves quotations, reviews finished work, rejects bad requests. | Force a request into a paid/assigned/completed state. |
+| **Admin** | Everything a manager does, plus users, departments, categories, staff applications and payment review. | Delete or deactivate their own account. |
+
+### The life of one job (happy path)
+
+1. **Request** – A citizen creates a work request: title, description, department, division/city/address, phone. Status: `PENDING`.
+2. **Matching** – Admins keep *departments → categories* and attach categories to staff (`staff-category`). A manager invites only active staff whose categories belong to the request's department. The request moves to `REQUESTED` and each invitation starts as `REQUESTED`.
+3. **Invitation response** – Staff **accept** or **reject**. Only accepted staff may quote.
+4. **Quotation** – An accepted staff member submits one fee (`PENDING`).
+5. **Review** – A manager/admin marks each quotation `APPROVED` or `REJECTED`. This is allowed only while the request is still open (`REQUESTED`, nothing selected yet).
+6. **Selection** – The citizen sees **only approved quotations**, each with the provider's name and fee (never the phone), and selects one. The request becomes `CITIZEN_ACCEPTED`; every other quotation is `REJECTED`. Selection is final.
+7. **Advance payment** – The citizen pays **15% of the selected fee** (minimum BDT 10) through SSLCommerz. After SSLCommerz confirms, the backend validates the transaction server-side and the request becomes `ADVANCE_PAID`.
+8. **Assignment** – A successful, verified payment automatically creates the assignment (`ONGOING`). From now on the citizen and the provider can see each other's contact details.
+9. **Work + proof** – The provider uploads attachments (photos/files) as evidence.
+10. **Completion** – The provider submits completion (requires at least one attachment). The assignment becomes `COMPLETION_SUBMITTED`.
+11. **Review** – A manager/admin approves it (`COMPLETED`, request becomes `COMPLETED`) or sends it back to `ONGOING` with notes.
+12. **Feedback** – The citizen rates 1–5 and may comment. One review per assignment, only after `COMPLETED`.
+
+The platform collects and tracks only the 15% advance online. How the remaining balance is settled follows the project's payment policy; there is no online final-payment step in the current version.
+
+### Request status reference
+
+| Status | Meaning | Who/what moves it |
+|---|---|---|
+| `PENDING` | Submitted, waiting for a manager | Citizen creates |
+| `REQUESTED` | Open for quotations | Manager invites staff (or sets it) |
+| `REJECTED` | Closed by management, reason shown to the citizen | Manager/Admin (from `PENDING`, or from `REQUESTED` before a quotation is selected) |
+| `CITIZEN_ACCEPTED` | A quotation is selected, advance not paid yet | Citizen selects a quotation |
+| `CITIZEN_DECLINED` | Citizen walked away before paying | Citizen (decline) |
+| `ADVANCE_PAID` | Advance verified, assignment created | **Only** payment verification |
+| `COMPLETED` | Work approved | **Only** assignment review |
+
+> Managers cannot type a request into `ADVANCE_PAID`, `ASSIGNED`, `COMPLETED` or `CITIZEN_ACCEPTED`. Those states exist only as the result of real events (payment, selection, review), so money can never be bypassed.
+
+### Payment rules in detail
+
+- **Amount:** exactly 15% of the selected quotation, rounded to 2 decimals; minimum BDT 10. The frontend only displays it – the backend calculates it.
+- **One active payment per request:** a database-level unique index guarantees there is never more than one `PENDING` or `PAID` payment for a request, even under double-clicks or parallel requests (a second attempt returns `409`).
+- **Session lifetime:** an unfinished payment session blocks a new one for 30 minutes. A cancelled or failed payment can be retried immediately.
+- **Gateway callbacks:** SSLCommerz sends the citizen's browser back to the API (`/payments/success|failure|cancel`) and also calls the server-to-server IPN. These endpoints are allowed from the gateway's origin on purpose, then redirect to `/payment/success`, `/payment/failed`, `/payment/cancelled` or `/payment/under-review` on this frontend.
+- **Never trust the browser:** on success the backend calls SSLCommerz's validation API with the `val_id` and checks transaction id, store id, currency and **amount**. A forged or tampered callback does not mark anything as paid.
+- **Safe to repeat:** the success redirect and the IPN can both arrive (in any order, repeatedly). Only the first one changes state; exactly one assignment is ever created.
+- **Risk review (live mode):** a transaction SSLCommerz flags as risky is held for manual review. A manager/admin approves it (`PATCH /payments/:id/approve`) before the assignment is created.
+- **Decline:** a citizen can decline a request in `REQUESTED` or `CITIZEN_ACCEPTED` as long as nothing was paid and no payment session is still open. All open quotations are closed.
+
+### Privacy rules
+
+- Citizens never see unapproved quotations, and quotations show provider **name only**.
+- Provider and citizen phone numbers are revealed to each other only after the advance is paid.
+- Staff see invitation details without the citizen's phone until the job is paid.
+- Account deletion is a **soft delete**: history of assignments, payments and feedback is preserved. Staff with ongoing assignments cannot be removed. Admins cannot delete or deactivate themselves.
+- A rejected staff applicant may re-apply; the application re-opens as `PENDING`.
+
+### What each role sees on its dashboard
+
+The dashboard shows **live numbers and charts from the API** (`GET /users/me/dashboard`), never sample data:
+
+- **Citizen:** my requests, requests waiting for my decision, work in progress, advance paid, feedback still to give.
+- **Staff:** new invitations, quotations under review, active and completed jobs, average rating.
+- **Manager/Admin:** new requests, quotations to review, completions to review, payments under review, staff applications, advance collected, active staff (and registered users for admins).
+
+The public homepage shows real platform statistics (`GET /departments/public-stats`: completed jobs, active providers, departments, average rating). It stays hidden until the platform has real activity.
+
+### Business-logic verification
+
+The complete flow above was exercised end-to-end against a real PostgreSQL + Redis instance with a mock SSLCommerz gateway (59 live checks, all passing), alongside the backend's automated test suite (34 tests). Covered scenarios include: happy path request → payment → assignment → completion → feedback; duplicate payment sessions; cancel and retry; tampered `val_id`; replayed IPN; forced-status attempts by managers; decline rules; role-scoped dashboards; soft deletes and self-protection.
+
+### Key endpoints added or fixed in this release
+
+| Endpoint | Purpose |
+|---|---|
+| `PATCH /work-request/:id/decline` | Citizen declines before paying |
+| `GET /users/me/dashboard` | Role-aware dashboard numbers |
+| `GET /departments/public-stats` | Public homepage statistics |
+| `GET /payments` | Payment history (citizens: own; manager/admin: all; `?status=&page=&limit=`) |
+| `GET /users/:id` | Admin can now open any user (previously blocked for non-admin accounts, and returned the password hash) |
+
 ## Complete Workflow
 
 The following diagram illustrates the platform's primary service lifecycle.

@@ -10,6 +10,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FindServiceCta } from "@/components/site/find-service-cta";
 import { JoinProviderCta } from "@/components/site/join-provider-cta";
+import { PublicStatsStrip } from "@/components/site/public-stats-strip";
 import { ProviderApplicationSection } from "@/components/site/provider-application-section";
 
 const customerSteps = [
@@ -134,6 +135,8 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <PublicStatsStrip />
 
       <section
         id="services"

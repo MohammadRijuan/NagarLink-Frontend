@@ -70,3 +70,10 @@ export async function updateWorkRequestStatus(
     },
   );
 }
+
+export async function declineWorkRequest(id: string) {
+  return apiClient<ApiResponse<WorkRequest>>(
+    apiEndpoints.workRequest.decline(id),
+    { method: "PATCH" },
+  );
+}

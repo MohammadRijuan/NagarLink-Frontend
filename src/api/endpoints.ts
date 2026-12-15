@@ -35,6 +35,7 @@ export const apiEndpoints = {
     collection: "/work-request",
     detail: (id: string) => `/work-request/${id}`,
     status: (id: string) => `/work-request/${id}/status`,
+    decline: (id: string) => `/work-request/${id}/decline`,
   },
   department: {
     collection: "/departments",
@@ -59,7 +60,12 @@ export const apiEndpoints = {
     detail: (id: string) => `/quotation/${id}`,
     status: (id: string) => `/quotation/${id}/status`,
   },
+  stats: {
+    dashboard: "/users/me/dashboard",
+    publicStats: "/departments/public-stats",
+  },
   payment: {
+    collection: "/payments",
     create: "/payments/create",
     detail: (id: string) => `/payments/${id}`,
     approve: (id: string) => `/payments/${id}/approve`,

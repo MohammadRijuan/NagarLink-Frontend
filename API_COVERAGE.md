@@ -27,7 +27,8 @@ Base path: `/api/v1`. API behavior is defined by `API_DESIGN.md`, the root `open
 
 - The API specification and Postman collection describe backend contract; the API server is a separate project and is not modified here.
 - The supplied live dataset has no assignment or feedback records. Tests that require upload, completion, review, correction, or Citizen feedback cannot be run against that dataset.
-- Current unauthenticated probes to `/auth/me`, `/assignments`, and `/feedback` returned 401, confirming these protected routes are mounted. No test login credentials are configured in `.env.local` or the Postman collection.
+- Current unauthenticated probes to `/auth/me`, `/assignments`, and `/feedback` returned 401, confirming these protected routes are mounted. Live role credentials are kept only in the ignored local `.env.e2e`; they are not documented or printed.
+- Headed Edge QA verified all four role sessions, logout, allowed dashboard routes, and forbidden-route redirects. Mutation workflows remain intentionally unexecuted against the remote dataset.
 - The CORS preflight from `http://localhost:3000` did not produce an HTTP response during this audit; local browser-to-API CORS remains unverified. Prior phase notes reported an origin refusal.
 - The documented health route returned 404 at the configured API base even though protected routes respond. Confirm whether this is a stale health-route contract or a deployment routing issue.
 - SSLCommerz session creation was verified, but completing payment requires an available gateway session, callback configuration, and an intentional sandbox payment. A return URL alone is never proof of payment.

@@ -24,7 +24,7 @@ export default function ContactPage() {
 
           <div
             className="divide-y divide-border border-y border-border"
-            data-aos="fade-left"
+            data-aos="fade-up"
           >
             <div className="grid gap-5 py-7 sm:grid-cols-[3.5rem_1fr_auto] sm:items-center">
               <span className="grid size-12 place-items-center rounded-2xl bg-accent/15 text-primary">

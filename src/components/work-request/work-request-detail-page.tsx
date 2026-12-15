@@ -22,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCreatePaymentSession } from "@/hooks/use-payment";
 import { useSelectQuotation } from "@/hooks/use-phase7";
 import {
+  useDeclineWorkRequest,
   useDeleteWorkRequest,
   useUpdateWorkRequest,
   useWorkRequest,
@@ -47,6 +48,8 @@ export function WorkRequestDetailPage({ id }: { id: string }) {
   const updateMutation = useUpdateWorkRequest(id);
   const deleteMutation = useDeleteWorkRequest();
   const [editing, setEditing] = useState(false);
+  const declineMutation = useDeclineWorkRequest(id);
+  const [declining, setDeclining] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [serverError, setServerError] = useState("");
   const [selectedQuotationId, setSelectedQuotationId] = useState<string | null>(
@@ -316,7 +319,10 @@ export function WorkRequestDetailPage({ id }: { id: string }) {
                           <div className="flex items-start justify-between gap-3">
                             <div>
                               <p className="text-xs text-muted-foreground">
-                                Staff quotation
+                                Service provider
+                              </p>
+                              <p className="mt-1 text-sm font-semibold text-foreground">
+                                {quotation.staff?.name ?? "Staff member"}
                               </p>
                               <p className="mt-1 font-heading text-xl font-semibold">
                                 {quotation.proposedFee}
@@ -353,6 +359,28 @@ export function WorkRequestDetailPage({ id }: { id: string }) {
                   </div>
                 )}
               </section>
+
+              {request.status === "REQUESTED" ||
+              request.status === "CITIZEN_ACCEPTED" ? (
+                <section className="mt-6 flex flex-col gap-3 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className="font-heading text-lg font-semibold">
+                      Not the right fit?
+                    </h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      You can decline this request before paying the advance.
+                      No payment is taken and all quotations are closed.
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={() => setDeclining(true)}
+                    disabled={declineMutation.isPending}
+                  >
+                    Decline request
+                  </Button>
+                </section>
+              ) : null}
 
               {request.selectedQuotationId &&
               request.status === "CITIZEN_ACCEPTED" ? (
@@ -561,6 +589,51 @@ export function WorkRequestDetailPage({ id }: { id: string }) {
             </form.Field>
           </div>
         </EditDialog>
+
+        <FoundationDialog
+          open={declining}
+          onOpenChange={setDeclining}
+          title="Decline this work request?"
+          description="The request moves to CITIZEN_DECLINED and every open quotation is closed. This cannot be undone."
+          footer={
+            <>
+              <Button
+                variant="outline"
+                onClick={() => setDeclining(false)}
+                disabled={declineMutation.isPending}
+              >
+                Keep request
+              </Button>
+              <Button
+                variant="destructive"
+                disabled={declineMutation.isPending}
+                onClick={() =>
+                  declineMutation.mutate(undefined, {
+                    onSuccess: () => {
+                      toast.success("Work request declined.");
+                      setDeclining(false);
+                    },
+                    onError: (error) => {
+                      toast.error(
+                        error instanceof Error
+                          ? error.message
+                          : "Could not decline the request.",
+                      );
+                      setDeclining(false);
+                    },
+                  })
+                }
+              >
+                {declineMutation.isPending ? "Declining..." : "Decline request"}
+              </Button>
+            </>
+          }
+        >
+          <p className="text-sm text-muted-foreground">
+            If a payment window is still open at the gateway, finish or cancel
+            it first.
+          </p>
+        </FoundationDialog>
 
         <FoundationDialog
           open={selectedQuotationId !== null}
