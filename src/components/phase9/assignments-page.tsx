@@ -48,6 +48,30 @@ function AssignmentStatusLabel({ status }: { status: string }) {
   );
 }
 
+function formatBdt(value?: number | string | null) {
+  if (value == null || !Number.isFinite(Number(value))) return "Not provided";
+  return `BDT ${Number(value).toLocaleString("en-BD", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+function getRemainingBalance(
+  amount?: number | string | null,
+  advanceAmount?: number | string | null,
+) {
+  if (
+    amount == null ||
+    advanceAmount == null ||
+    !Number.isFinite(Number(amount)) ||
+    !Number.isFinite(Number(advanceAmount))
+  ) {
+    return "Not provided";
+  }
+
+  return formatBdt(Number(amount) - Number(advanceAmount));
+}
+
 function AssignmentRow({
   assignment,
   role,
@@ -436,6 +460,7 @@ function AssignmentWorkspace({
     citizenUserQuery.data?.data.phone;
   const staffPhone = assignment.staff?.phone ?? staffUserQuery.data?.data.phone;
   const approvedFee =
+    assignment.amount ??
     assignment.request?.approvedFee ??
     assignment.approvedFee ??
     assignment.selectedQuotation?.proposedFee ??
@@ -531,6 +556,34 @@ function AssignmentWorkspace({
             <dd className="mt-1 font-medium">{assignment.staff?.name ?? "Not available"}</dd>
             {staffPhone ? <a className="mt-1 block text-primary hover:underline" href={`tel:${staffPhone}`}>{staffPhone}</a> : <p className="mt-1 text-muted-foreground">Phone unavailable</p>}
             {assignment.staff?.email ? <a className="mt-1 block text-primary hover:underline" href={`mailto:${assignment.staff.email}`}>{assignment.staff.email}</a> : null}
+          </div>
+        </dl>
+      </section>
+      <section className="mt-5 rounded-lg border border-border bg-surface p-5">
+        <h2 className="font-heading text-lg font-semibold">Payment summary</h2>
+        <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-muted-foreground">Total agreed amount</dt>
+            <dd className="mt-1 font-semibold">
+              {formatBdt(assignment.amount)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Advance fee paid (15%)</dt>
+            <dd className="mt-1 font-semibold">
+              {formatBdt(assignment.advanceFee ?? assignment.advanceAmount)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Remaining balance</dt>
+            <dd className="mt-1 font-semibold">
+              {assignment.remainingFee != null
+                ? formatBdt(assignment.remainingFee)
+                : getRemainingBalance(
+                    assignment.amount,
+                    assignment.advanceFee ?? assignment.advanceAmount,
+                  )}
+            </dd>
           </div>
         </dl>
       </section>

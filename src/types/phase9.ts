@@ -3,6 +3,10 @@ export type AssignmentStatus = "ONGOING" | "COMPLETION_SUBMITTED" | "COMPLETED";
 export type Assignment = {
   id: string;
   status: AssignmentStatus;
+  amount?: number | string | null;
+  advanceAmount?: number | string | null;
+  advanceFee?: number | string | null;
+  remainingFee?: number | string | null;
   createdAt?: string;
   updatedAt?: string;
   requestId?: string;
