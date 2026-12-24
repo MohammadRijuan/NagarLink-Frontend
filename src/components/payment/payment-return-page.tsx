@@ -13,20 +13,20 @@ type PaymentReturnKind = "success" | "failed" | "cancelled" | "under-review";
 
 const content: Record<PaymentReturnKind, { heading: string; note: string }> = {
   success: {
-    heading: "Payment return received",
-    note: "This route is the gateway return destination. The backend payment status below is authoritative.",
+    heading: "Checking payment confirmation",
+    note: "We are checking the saved payment with NagarLink. The route alone does not confirm payment.",
   },
   failed: {
-    heading: "Payment return received",
-    note: "This route reflects where the gateway returned you. The saved backend payment status may differ and is authoritative.",
+    heading: "Checking payment status",
+    note: "We are checking the saved payment with NagarLink. Its saved status is authoritative.",
   },
   cancelled: {
-    heading: "Payment return received",
-    note: "This route reflects where the gateway returned you. The saved backend payment status may differ and is authoritative.",
+    heading: "Checking payment status",
+    note: "We are checking the saved payment with NagarLink. Its saved status is authoritative.",
   },
   "under-review": {
-    heading: "Payment return received",
-    note: "Only the backend payment record can confirm whether additional Manager or Admin review is required.",
+    heading: "Checking review status",
+    note: "Only the saved backend payment can confirm whether Manager or Admin review is required.",
   },
 };
 
@@ -50,12 +50,23 @@ export function PaymentReturnPage({ kind }: { kind: PaymentReturnKind }) {
   const amountAvailable =
     payment?.amount !== undefined && Number.isFinite(amount);
   const requestId = payment?.request?.id ?? payment?.requestId;
+  const heading = reviewRequired
+    ? "Payment under review"
+    : payment?.status === "PAID"
+      ? "Payment successful"
+      : payment?.status === "FAILED"
+        ? "Payment failed"
+        : payment?.status === "REFUNDED"
+          ? "Payment refunded"
+          : payment?.status === "PENDING"
+            ? "Payment confirmation pending"
+            : item.heading;
 
   return (
     <div>
       <p className="text-sm font-semibold text-primary">Payment status</p>
       <h1 className="mt-2 font-heading text-2xl font-semibold">
-        {item.heading}
+        {heading}
       </h1>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">
         {item.note}
