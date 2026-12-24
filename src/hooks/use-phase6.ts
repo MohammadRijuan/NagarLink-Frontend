@@ -92,6 +92,7 @@ export function useUser(id: string) {
   return useQuery({
     queryKey: phase6Keys.user(id),
     queryFn: () => getUser(id),
+    enabled: Boolean(id),
   });
 }
 

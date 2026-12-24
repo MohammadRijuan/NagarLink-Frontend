@@ -8,6 +8,9 @@ export type Assignment = {
   requestId?: string;
   staffId?: string;
   citizenId?: string;
+  approvedFee?: number | string | null;
+  quotation?: { proposedFee?: number | string | null };
+  selectedQuotation?: { proposedFee?: number | string | null };
   request?: {
     id?: string;
     title?: string;
@@ -18,6 +21,9 @@ export type Assignment = {
     postalCode?: string;
     phone?: string;
     approvedFee?: number | string | null;
+    selectedQuotation?: { proposedFee?: number | string | null };
+    selectedQuotationId?: string | null;
+    quotations?: Array<{ id: string; proposedFee: number | string }>;
   };
   staff?: { id?: string; name?: string; email?: string; phone?: string };
   citizen?: { id?: string; name?: string; email?: string; phone?: string };

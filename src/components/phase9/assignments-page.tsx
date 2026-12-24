@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { Button } from "@/components/ui/button";
 import { FoundationDialog } from "@/components/ui/dialog";
+import { useUser } from "@/hooks/use-phase6";
 import {
   useAssignment,
   useAssignments,
@@ -363,6 +364,10 @@ function AssignmentWorkspace({
   setReviewChoice: (value: "COMPLETED" | "ONGOING" | null) => void;
 }) {
   const { user } = useAuth();
+  const citizenUserQuery = useUser(assignment.citizenId ?? "");
+  const staffUserQuery = useUser(
+    assignment.staffId ?? assignment.staff?.id ?? "",
+  );
   const upload = useUploadWorkAttachment(assignment.id);
   const submit = useSubmitAssignmentCompletion(assignment.id);
   const review = useReviewAssignment(assignment.id);
@@ -425,6 +430,20 @@ function AssignmentWorkspace({
     Boolean(user) &&
     (user?.id === (assignment.staffId ?? assignment.staff?.id) ||
       user?.email === assignment.staff?.email);
+  const citizenPhone =
+    assignment.request?.phone ??
+    assignment.citizen?.phone ??
+    citizenUserQuery.data?.data.phone;
+  const staffPhone = assignment.staff?.phone ?? staffUserQuery.data?.data.phone;
+  const approvedFee =
+    assignment.request?.approvedFee ??
+    assignment.approvedFee ??
+    assignment.selectedQuotation?.proposedFee ??
+    assignment.quotation?.proposedFee ??
+    assignment.request?.selectedQuotation?.proposedFee ??
+    assignment.request?.quotations?.find(
+      (quotation) => quotation.id === assignment.request?.selectedQuotationId,
+    )?.proposedFee;
   return (
     <main className="mx-auto max-w-5xl">
       <Link
@@ -473,8 +492,8 @@ function AssignmentWorkspace({
           <div>
             <dt className="text-muted-foreground">Approved fee</dt>
             <dd className="mt-1 font-medium">
-              {assignment.request?.approvedFee != null
-                ? `৳${Number(assignment.request.approvedFee).toLocaleString("en-BD")}`
+              {approvedFee != null && Number.isFinite(Number(approvedFee))
+                ? `৳${Number(approvedFee).toLocaleString("en-BD")}`
                 : "Not provided"}
             </dd>
           </div>
@@ -500,17 +519,17 @@ function AssignmentWorkspace({
           <div>
             <dt className="text-muted-foreground">Citizen</dt>
             <dd className="mt-1 font-medium">{assignment.citizen?.name ?? "Not available"}</dd>
-            {assignment.request?.phone || assignment.citizen?.phone ? (
-              <a className="mt-1 block text-primary hover:underline" href={`tel:${assignment.request?.phone ?? assignment.citizen?.phone}`}>
-                {assignment.request?.phone ?? assignment.citizen?.phone}
+            {citizenPhone ? (
+              <a className="mt-1 block text-primary hover:underline" href={`tel:${citizenPhone}`}>
+                {citizenPhone}
               </a>
-            ) : <p className="mt-1 text-muted-foreground">Phone not provided by the API</p>}
+            ) : <p className="mt-1 text-muted-foreground">Phone unavailable</p>}
             {assignment.citizen?.email ? <a className="mt-1 block text-primary hover:underline" href={`mailto:${assignment.citizen.email}`}>{assignment.citizen.email}</a> : null}
           </div>
           <div>
             <dt className="text-muted-foreground">Service provider</dt>
             <dd className="mt-1 font-medium">{assignment.staff?.name ?? "Not available"}</dd>
-            {assignment.staff?.phone ? <a className="mt-1 block text-primary hover:underline" href={`tel:${assignment.staff.phone}`}>{assignment.staff.phone}</a> : <p className="mt-1 text-muted-foreground">Phone not provided by the API</p>}
+            {staffPhone ? <a className="mt-1 block text-primary hover:underline" href={`tel:${staffPhone}`}>{staffPhone}</a> : <p className="mt-1 text-muted-foreground">Phone unavailable</p>}
             {assignment.staff?.email ? <a className="mt-1 block text-primary hover:underline" href={`mailto:${assignment.staff.email}`}>{assignment.staff.email}</a> : null}
           </div>
         </dl>
