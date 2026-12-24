@@ -12,6 +12,7 @@ export type DashboardNavigationItem = {
     | "assignments"
     | "feedback";
   kind: "dashboard" | "public";
+  count?: number;
 };
 
 export type StatusCounts = Record<string, number>;

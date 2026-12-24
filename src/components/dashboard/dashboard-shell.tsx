@@ -6,9 +6,11 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
+import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useLogoutMutation } from "@/hooks/use-auth";
+import { useDashboardSummary } from "@/hooks/use-stats";
 import { useAuth } from "@/providers/auth-provider";
 import type { DashboardNavigationItem } from "@/types/dashboard";
 import { cn } from "@/utils/cn";
@@ -26,8 +28,40 @@ export function DashboardShell({
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user } = useAuth();
+  const dashboardSummary = useDashboardSummary();
   const logoutMutation = useLogoutMutation();
   const router = useRouter();
+  const summary = dashboardSummary.data?.data;
+  const countFor = (item: DashboardNavigationItem) => {
+    if (!summary || item.kind !== "dashboard") return undefined;
+    const label = item.label.toLowerCase();
+    if (label.includes("work request")) {
+      return (summary.requestsByStatus?.PENDING ?? 0) +
+        (user?.role === "CITIZEN"
+          ? (summary.requestsByStatus?.REQUESTED ?? 0)
+          : 0);
+    }
+    if (label === "invitations") {
+      return summary.invitationsByStatus?.REQUESTED ?? 0;
+    }
+    if (label === "quotations") {
+      return summary.quotationsByStatus?.PENDING ?? 0;
+    }
+    if (label === "assignments") {
+      return summary.assignmentsByStatus?.COMPLETION_SUBMITTED ?? 0;
+    }
+    if (label === "applications") {
+      return summary.pendingStaffApplications ?? 0;
+    }
+    if (label === "feedback") {
+      return summary.awaitingFeedback ?? 0;
+    }
+    return undefined;
+  };
+  const navigationWithCounts = navigation.map((item) => ({
+    ...item,
+    count: countFor(item),
+  }));
 
   const handleLogout = () => {
     logoutMutation.mutate(undefined, {
@@ -51,7 +85,7 @@ export function DashboardShell({
           aria-label={`${roleLabel} dashboard sidebar`}
         >
           <DashboardSidebar
-            navigation={navigation}
+            navigation={navigationWithCounts}
             roleLabel={roleLabel}
             id="dashboard-navigation-desktop"
           />
@@ -73,7 +107,7 @@ export function DashboardShell({
                 </Dialog.Close>
               </div>
               <DashboardSidebar
-                navigation={navigation}
+                navigation={navigationWithCounts}
                 roleLabel={roleLabel}
                 id="dashboard-navigation-mobile"
                 onNavigate={() => setMobileOpen(false)}
@@ -112,6 +146,9 @@ export function DashboardShell({
               </nav>
             </div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              {user && (user.role === "CITIZEN" || user.role === "STAFF") ? (
+                <NotificationBell role={user.role} userId={user.id} />
+              ) : null}
               {user ? (
                 <div
                   className="flex min-w-0 items-center gap-2"

@@ -8,6 +8,7 @@ export function useDashboardSummary() {
     queryKey: ["dashboard", "summary"],
     queryFn: getDashboardSummary,
     staleTime: 30_000,
+    refetchInterval: 30_000,
   });
 }
 

@@ -82,7 +82,15 @@ export function DashboardSidebar({
               onClick={onNavigate}
             >
               <Icon className="size-4" aria-hidden="true" />
-              {item.label}
+              <span className="min-w-0 flex-1">{item.label}</span>
+              {item.count && item.count > 0 ? (
+                <span
+                  className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold leading-none text-primary-foreground"
+                  aria-label={`${item.count} pending`}
+                >
+                  {item.count > 99 ? "99+" : item.count}
+                </span>
+              ) : null}
               {item.kind === "public" ? (
                 <ArrowUpRight className="ml-auto size-4" aria-hidden="true" />
               ) : null}
