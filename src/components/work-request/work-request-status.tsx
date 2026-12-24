@@ -21,11 +21,13 @@ export function WorkRequestStatusBadge({
   return (
     <Badge
       className={
-        status === "COMPLETED"
-          ? "border-success/20 bg-success/10 text-success"
-          : status === "REJECTED" || status === "CITIZEN_DECLINED"
-            ? "border-destructive/20 bg-destructive/10 text-destructive"
-            : "border-primary/20 bg-primary/10 text-primary"
+        `whitespace-nowrap ${
+          status === "COMPLETED"
+            ? "border-success/20 bg-success/10 text-success"
+            : status === "REJECTED" || status === "CITIZEN_DECLINED"
+              ? "border-destructive/20 bg-destructive/10 text-destructive"
+              : "border-primary/20 bg-primary/10 text-primary"
+        }`
       }
     >
       {statusLabels[status] ?? status}

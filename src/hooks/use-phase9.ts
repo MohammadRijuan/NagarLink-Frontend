@@ -24,6 +24,7 @@ export function useAssignments() {
   return useQuery({
     queryKey: phase9Keys.assignments,
     queryFn: listAssignments,
+    refetchInterval: 30_000,
   });
 }
 export function useAssignment(id: string) {

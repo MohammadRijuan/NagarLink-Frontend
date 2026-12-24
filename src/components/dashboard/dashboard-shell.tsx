@@ -1,6 +1,7 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
+import { useQuery } from "@tanstack/react-query";
 import { LogOut, Menu, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
@@ -11,6 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useLogoutMutation } from "@/hooks/use-auth";
 import { useDashboardSummary } from "@/hooks/use-stats";
+import { listAssignments } from "@/api/phase9.api";
+import { listWorkRequests } from "@/api/work-request.api";
 import { useAuth } from "@/providers/auth-provider";
 import type { DashboardNavigationItem } from "@/types/dashboard";
 import { cn } from "@/utils/cn";
@@ -29,32 +32,62 @@ export function DashboardShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user } = useAuth();
   const dashboardSummary = useDashboardSummary();
+  const requestList = useQuery({
+    queryKey: ["navigation-counts", "work-requests", user?.id],
+    queryFn: () =>
+      listWorkRequests({ page: 1, limit: 100, sortBy: "updatedAt", sortOrder: "desc" }),
+    enabled: Boolean(user && ["CITIZEN", "MANAGER", "ADMIN"].includes(user.role)),
+    refetchInterval: 30_000,
+  });
+  const assignmentList = useQuery({
+    queryKey: ["navigation-counts", "assignments", user?.id],
+    queryFn: listAssignments,
+    enabled: Boolean(user),
+    refetchInterval: 30_000,
+  });
   const logoutMutation = useLogoutMutation();
   const router = useRouter();
   const summary = dashboardSummary.data?.data;
+  const assignedRequestIds = new Set(
+    (assignmentList.data?.data ?? [])
+      .map((assignment) => assignment.requestId ?? assignment.request?.id)
+      .filter((id): id is string => Boolean(id)),
+  );
   const countFor = (item: DashboardNavigationItem) => {
-    if (!summary || item.kind !== "dashboard") return undefined;
+    if (item.kind !== "dashboard") return undefined;
     const label = item.label.toLowerCase();
     if (label.includes("work request")) {
-      return (summary.requestsByStatus?.PENDING ?? 0) +
-        (user?.role === "CITIZEN"
-          ? (summary.requestsByStatus?.REQUESTED ?? 0)
-          : 0);
+      if (requestList.data) {
+        return requestList.data.data.filter(
+          (request) =>
+            !["ASSIGNED", "COMPLETED", "REJECTED", "CITIZEN_DECLINED"].includes(request.status) &&
+            !assignedRequestIds.has(request.id),
+        ).length;
+      }
+      return summary?.requestsByStatus?.PENDING ?? 0;
     }
     if (label === "invitations") {
-      return summary.invitationsByStatus?.REQUESTED ?? 0;
+      return summary?.invitationsByStatus?.REQUESTED ?? 0;
     }
     if (label === "quotations") {
-      return summary.quotationsByStatus?.PENDING ?? 0;
+      return summary?.quotationsByStatus?.PENDING ?? 0;
     }
     if (label === "assignments") {
-      return summary.assignmentsByStatus?.COMPLETION_SUBMITTED ?? 0;
+      if (assignmentList.data) {
+        return assignmentList.data.data.filter(
+          (assignment) =>
+            assignment.status === "ONGOING" ||
+            assignment.status === "COMPLETION_SUBMITTED",
+        ).length;
+      }
+      return (summary?.assignmentsByStatus?.ONGOING ?? 0) +
+        (summary?.assignmentsByStatus?.COMPLETION_SUBMITTED ?? 0);
     }
     if (label === "applications") {
-      return summary.pendingStaffApplications ?? 0;
+      return summary?.pendingStaffApplications ?? 0;
     }
-    if (label === "feedback") {
-      return summary.awaitingFeedback ?? 0;
+    if (label === "feedback" && user?.role === "CITIZEN") {
+      return summary?.awaitingFeedback ?? 0;
     }
     return undefined;
   };

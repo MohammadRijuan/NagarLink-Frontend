@@ -28,6 +28,7 @@ import {
   useWorkRequests,
 } from "@/hooks/use-work-request";
 import { useAuth } from "@/providers/auth-provider";
+import { useAssignments } from "@/hooks/use-phase9";
 import { adminRoutes } from "@/routes/admin";
 import { getDashboardNavigation } from "@/routes/dashboard";
 import { managerRoutes } from "@/routes/manager";
@@ -56,6 +57,18 @@ export function ManagerAdminWorkRequestsPage() {
     searchTerm: searchTerm.trim() || undefined,
     status: filter === "ALL" ? undefined : filter,
   });
+  const assignmentsQuery = useAssignments();
+  const assignedRequestIds = new Set(
+    (assignmentsQuery.data?.data ?? [])
+      .map((assignment) => assignment.requestId ?? assignment.request?.id)
+      .filter((id): id is string => Boolean(id)),
+  );
+  const visibleRequests = (query.data?.data ?? []).filter(
+    (request) =>
+      request.status !== "ASSIGNED" &&
+      request.status !== "COMPLETED" &&
+      !assignedRequestIds.has(request.id),
+  );
   const viewingDetailQuery = useWorkRequest(viewing?.id ?? "");
   const viewingDetail = viewingDetailQuery.data?.data;
   const statusMutation = useUpdateWorkRequestStatus();
@@ -158,7 +171,7 @@ export function ManagerAdminWorkRequestsPage() {
                 }
                 onRetry={() => void query.refetch()}
               />
-            ) : (query.data?.data ?? []).length === 0 ? (
+            ) : visibleRequests.length === 0 ? (
               <EmptyState
                 title="No work requests"
                 description={
@@ -175,17 +188,17 @@ export function ManagerAdminWorkRequestsPage() {
                     <TableHead>Citizen</TableHead>
                     <TableHead>Department</TableHead>
                     <TableHead>Location</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead className="w-36">Status</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {(query.data?.data ?? []).map((request) => (
+                  {visibleRequests.map((request) => (
                     <TableRow key={request.id}>
-                      <TableCell className="min-w-56">
+                      <TableCell className="w-[30%] min-w-56">
                         <p className="font-medium">{request.title}</p>
-                        <div className="mt-1 flex items-center gap-1">
-                          <p className="max-w-56 truncate text-xs text-muted-foreground">
+                        <div className="mt-1 grid grid-cols-[minmax(0,1fr)_2rem] items-center gap-1">
+                          <p className="min-w-0 truncate text-xs text-muted-foreground">
                             {truncateWords(request.description, 5)}
                           </p>
                           <Button
@@ -212,7 +225,7 @@ export function ManagerAdminWorkRequestsPage() {
                           .filter(Boolean)
                           .join(", ")}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="min-w-36">
                         <WorkRequestStatusBadge status={request.status} />
                       </TableCell>
                       <TableCell>

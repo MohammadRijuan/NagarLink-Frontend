@@ -28,6 +28,7 @@ export function useWorkRequests(query: WorkRequestListQuery) {
   return useQuery({
     queryKey: workRequestKeys.list(query),
     queryFn: () => listWorkRequests(query),
+    refetchInterval: 30_000,
   });
 }
 

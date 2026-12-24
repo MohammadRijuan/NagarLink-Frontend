@@ -31,6 +31,7 @@ import {
   useUpdateWorkRequest,
   useWorkRequests,
 } from "@/hooks/use-work-request";
+import { useAssignments } from "@/hooks/use-phase9";
 import { citizenRoutes } from "@/routes/citizen";
 import {
   getDashboardNavigation,
@@ -53,8 +54,6 @@ const statusTabs = [
   { value: "CITIZEN_ACCEPTED", label: "Citizen accepted" },
   { value: "CITIZEN_DECLINED", label: "Citizen declined" },
   { value: "ADVANCE_PAID", label: "Advance paid" },
-  { value: "ASSIGNED", label: "Assigned" },
-  { value: "COMPLETED", label: "Completed" },
   { value: "REJECTED", label: "Rejected" },
 ] satisfies { value: StatusFilter; label: string }[];
 
@@ -78,6 +77,12 @@ export function WorkRequestsPage() {
     searchTerm: searchTerm.trim() || undefined,
     status: statusFilter === "ALL" ? undefined : statusFilter,
   });
+  const assignmentsQuery = useAssignments();
+  const assignedRequestIds = new Set(
+    (assignmentsQuery.data?.data ?? [])
+      .map((assignment) => assignment.requestId ?? assignment.request?.id)
+      .filter((id): id is string => Boolean(id)),
+  );
   const updateMutation = useUpdateWorkRequest(editing?.id ?? "");
   const deleteMutation = useDeleteWorkRequest();
 
@@ -245,7 +250,12 @@ export function WorkRequestsPage() {
             ) : (
               (() => {
                 const requests = query.data?.data ?? [];
-                const filtered = requests;
+                const filtered = requests.filter(
+                  (request) =>
+                    request.status !== "ASSIGNED" &&
+                    request.status !== "COMPLETED" &&
+                    !assignedRequestIds.has(request.id),
+                );
                 if (filtered.length === 0) {
                   return (
                     <EmptyState
@@ -255,8 +265,8 @@ export function WorkRequestsPage() {
                           : "No requests with this status"
                       }
                       description={
-                        statusFilter === "ALL"
-                          ? "Create a work request when department discovery is available."
+                          statusFilter === "ALL"
+                            ? "Create a work request when department discovery is available. Assigned work is shown under Assignments."
                           : "The current page has no requests matching this status."
                       }
                     />
@@ -268,7 +278,7 @@ export function WorkRequestsPage() {
                       <TableHeader>
                         <TableRow>
                           <TableHead>Title</TableHead>
-                          <TableHead>Status</TableHead>
+                          <TableHead className="w-36">Status</TableHead>
                           <TableHead>Location</TableHead>
                           <TableHead>Updated</TableHead>
                           <TableHead className="text-right">Actions</TableHead>
@@ -277,7 +287,7 @@ export function WorkRequestsPage() {
                       <TableBody>
                         {filtered.map((request) => (
                           <TableRow key={request.id}>
-                            <TableCell className="min-w-52">
+                            <TableCell className="w-[34%] min-w-56">
                               <Link
                                 href={citizenRoutes.workRequestDetail(
                                   request.id,
@@ -287,7 +297,7 @@ export function WorkRequestsPage() {
                                 {request.title}
                               </Link>
                             </TableCell>
-                            <TableCell>
+                            <TableCell className="min-w-36">
                               <WorkRequestStatusBadge status={request.status} />
                             </TableCell>
                             <TableCell className="min-w-40">
