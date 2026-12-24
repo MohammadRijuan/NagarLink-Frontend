@@ -48,6 +48,13 @@ and gateway data are never stored there. A missing/invalid ID or unavailable
 storage is shown as a retrieval limitation; the result route itself is never
 treated as payment proof.
 
+The payment result pages accept browser `GET` requests. The frontend Proxy
+converts an unexpected `POST` to one of these exact paths into a same-origin
+`303` `GET`, dropping callback query parameters and request bodies. This is a
+compatibility fallback for gateways or backend redirects that preserve the
+callback method; it never verifies or changes payment state. The backend must
+still validate the transaction and persist its status before redirecting.
+
 ## Payment detail and review
 
 `GET /api/v1/payments/:id` returns the Payment record in `data`, including the

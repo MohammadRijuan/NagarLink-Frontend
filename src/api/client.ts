@@ -83,6 +83,83 @@ type ApiResponseLike<T> = {
   accessToken?: string;
 };
 
+const genericServerMessages = new Set([
+  "internal server error",
+  "internal error",
+  "server error",
+  "something went wrong",
+  "request failed",
+  "bad request",
+  "unauthorized",
+  "forbidden",
+  "not found",
+  "conflict",
+  "unprocessable entity",
+  "too many requests",
+  "service unavailable",
+  "bad gateway",
+  "gateway timeout",
+]);
+
+function firstValidationMessage(errors: unknown) {
+  if (!errors || typeof errors !== "object") return undefined;
+  for (const value of Object.values(errors)) {
+    if (typeof value === "string" && value.trim()) return value.trim();
+    if (Array.isArray(value)) {
+      const message = value.find(
+        (item): item is string => typeof item === "string" && Boolean(item.trim()),
+      );
+      if (message) return message.trim();
+    }
+  }
+  return undefined;
+}
+
+function readableApiError(statusCode: number, body?: ApiErrorBody) {
+  const serverMessage = body?.message?.trim();
+  const normalizedServerMessage = serverMessage?.toLowerCase();
+  const isGenericServerMessage =
+    !normalizedServerMessage ||
+    [...genericServerMessages].some(
+      (genericMessage) =>
+        normalizedServerMessage === genericMessage ||
+        normalizedServerMessage.startsWith(`${genericMessage}:`),
+    );
+
+  if (statusCode >= 500) {
+    if (statusCode === 502 || statusCode === 503) {
+      return "The service is temporarily unavailable. Please try again shortly.";
+    }
+    if (statusCode === 504) {
+      return "The request timed out. Please try again.";
+    }
+    return "The server could not complete this request. Please try again shortly.";
+  }
+
+  if (!isGenericServerMessage && serverMessage) return serverMessage;
+
+  const validationMessage = firstValidationMessage(body?.errors ?? body?.error);
+  if (validationMessage) return validationMessage;
+
+  switch (statusCode) {
+    case 400:
+    case 422:
+      return "Some information is invalid. Check the details and try again.";
+    case 401:
+      return "Your session may have expired. Sign in and try again.";
+    case 403:
+      return "You do not have permission to do that.";
+    case 404:
+      return "The requested item could not be found.";
+    case 409:
+      return "This action conflicts with the latest data. Refresh and try again.";
+    case 429:
+      return "Too many requests. Wait a moment and try again.";
+    default:
+      return "The request could not be completed. Please try again.";
+  }
+}
+
 const fetchClient = ofetch.create({
   baseURL: apiBaseUrl,
   credentials: "include",
@@ -107,7 +184,7 @@ const fetchClient = ofetch.create({
     const body = response._data as ApiErrorBody | undefined;
 
     throw new ApiClientError(
-      body?.message ?? "The request could not be completed.",
+      readableApiError(response.status, body),
       response.status,
       response,
       body?.errors ?? body?.error,
