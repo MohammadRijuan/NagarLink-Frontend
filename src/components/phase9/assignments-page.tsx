@@ -464,6 +464,12 @@ function AssignmentWorkspace({
                 .join(", ") || "Not available"}
             </dd>
           </div>
+          {assignment.request?.postalCode ? (
+            <div>
+              <dt className="text-muted-foreground">Postal code</dt>
+              <dd className="mt-1 font-medium">{assignment.request.postalCode}</dd>
+            </div>
+          ) : null}
           <div>
             <dt className="text-muted-foreground">Approved fee</dt>
             <dd className="mt-1 font-medium">
@@ -485,6 +491,27 @@ function AssignmentWorkspace({
                 ? new Date(assignment.createdAt).toLocaleString("en-BD")
                 : "Not available"}
             </dd>
+          </div>
+        </dl>
+      </section>
+      <section className="mt-5 rounded-lg border border-border bg-surface p-5">
+        <h2 className="font-heading text-lg font-semibold">Contact details</h2>
+        <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="text-muted-foreground">Citizen</dt>
+            <dd className="mt-1 font-medium">{assignment.citizen?.name ?? "Not available"}</dd>
+            {assignment.request?.phone || assignment.citizen?.phone ? (
+              <a className="mt-1 block text-primary hover:underline" href={`tel:${assignment.request?.phone ?? assignment.citizen?.phone}`}>
+                {assignment.request?.phone ?? assignment.citizen?.phone}
+              </a>
+            ) : <p className="mt-1 text-muted-foreground">Phone not provided by the API</p>}
+            {assignment.citizen?.email ? <a className="mt-1 block text-primary hover:underline" href={`mailto:${assignment.citizen.email}`}>{assignment.citizen.email}</a> : null}
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Service provider</dt>
+            <dd className="mt-1 font-medium">{assignment.staff?.name ?? "Not available"}</dd>
+            {assignment.staff?.phone ? <a className="mt-1 block text-primary hover:underline" href={`tel:${assignment.staff.phone}`}>{assignment.staff.phone}</a> : <p className="mt-1 text-muted-foreground">Phone not provided by the API</p>}
+            {assignment.staff?.email ? <a className="mt-1 block text-primary hover:underline" href={`mailto:${assignment.staff.email}`}>{assignment.staff.email}</a> : null}
           </div>
         </dl>
       </section>

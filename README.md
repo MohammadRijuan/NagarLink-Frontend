@@ -61,7 +61,7 @@ NagarLink is a **service marketplace for local skilled work** (electrical, plumb
 4. **Quotation** – An accepted staff member submits one fee (`PENDING`).
 5. **Review** – A manager/admin marks each quotation `APPROVED` or `REJECTED`. This is allowed only while the request is still open (`REQUESTED`, nothing selected yet).
 6. **Selection** – The citizen sees **only approved quotations**, each with the provider's name and fee (never the phone), and selects one. The request becomes `CITIZEN_ACCEPTED`; every other quotation is `REJECTED`. Selection is final.
-7. **Advance payment** – The citizen pays **15% of the selected fee** (minimum BDT 10) through SSLCommerz. After SSLCommerz confirms, the backend validates the transaction server-side and the request becomes `ADVANCE_PAID`.
+7. **Advance payment** – The citizen pays **15% of the selected fee** through SSLCommerz. After SSLCommerz confirms, the backend validates the transaction server-side and the request becomes `ADVANCE_PAID`.
 8. **Assignment** – A successful, verified payment automatically creates the assignment (`ONGOING`). From now on the citizen and the provider can see each other's contact details.
 9. **Work + proof** – The provider uploads attachments (photos/files) as evidence.
 10. **Completion** – The provider submits completion (requires at least one attachment). The assignment becomes `COMPLETION_SUBMITTED`.
@@ -86,7 +86,7 @@ The platform collects and tracks only the 15% advance online. How the remaining 
 
 ### Payment rules in detail
 
-- **Amount:** exactly 15% of the selected quotation, rounded to 2 decimals; minimum BDT 10. The frontend only displays it – the backend calculates it.
+- **Amount:** exactly 15% of the selected quotation, rounded to 2 decimals. The frontend only displays it – the backend calculates it.
 - **One active payment per request:** a database-level unique index guarantees there is never more than one `PENDING` or `PAID` payment for a request, even under double-clicks or parallel requests (a second attempt returns `409`).
 - **Session lifetime:** an unfinished payment session blocks a new one for 30 minutes. A cancelled or failed payment can be retried immediately.
 - **Gateway callbacks:** SSLCommerz sends the citizen's browser back to the API (`/payments/success|failure|cancel`) and also calls the server-to-server IPN. These endpoints are allowed from the gateway's origin on purpose, then redirect to `/payment/success`, `/payment/failed`, `/payment/cancelled` or `/payment/under-review` on this frontend.

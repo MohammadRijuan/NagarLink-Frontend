@@ -15,11 +15,12 @@ export type Assignment = {
     address?: string;
     city?: string;
     division?: string;
+    postalCode?: string;
     phone?: string;
     approvedFee?: number | string | null;
   };
-  staff?: { id?: string; name?: string; email?: string };
-  citizen?: { id?: string; name?: string };
+  staff?: { id?: string; name?: string; email?: string; phone?: string };
+  citizen?: { id?: string; name?: string; email?: string; phone?: string };
 };
 
 export type WorkAttachment = {

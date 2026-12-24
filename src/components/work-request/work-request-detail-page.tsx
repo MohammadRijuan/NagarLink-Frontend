@@ -426,16 +426,10 @@ export function WorkRequestDetailPage({ id }: { id: string }) {
                                 : `BDT ${advance.toFixed(2)}`}
                             </dd>
                           </div>
-                          <div>
-                            <dt className="text-muted-foreground">
-                              Minimum advance
-                            </dt>
-                            <dd className="mt-1 font-semibold">BDT 10.00</dd>
-                          </div>
                         </dl>
                         <p className="mt-3 text-xs text-muted-foreground">
-                          The backend calculates and confirms the final amount.
-                          An advance below BDT 10 cannot be processed.
+                          The backend calculates and confirms the final amount
+                          as 15% of the selected quotation.
                         </p>
                         {paymentError ? (
                           <p
@@ -451,7 +445,7 @@ export function WorkRequestDetailPage({ id }: { id: string }) {
                           disabled={
                             createPayment.isPending ||
                             advance === null ||
-                            advance < 10
+                            advance <= 0
                           }
                         >
                           <ExternalLink className="size-4" aria-hidden="true" />

@@ -775,7 +775,7 @@
       "post": {
         "tags": ["Payments"],
         "summary": "Create payment session",
-        "description": "Requires CITIZEN. Payment amount is computed as 15% of the selected quotation, with a 10 BDT minimum. Open data.paymentUrl to continue at SSLCommerz.",
+        "description": "Requires CITIZEN. Payment amount is computed as 15% of the selected quotation, rounded to two decimal places. Open data.paymentUrl to continue at SSLCommerz.",
         "security": [{ "bearerAuth": [] }, { "accessTokenCookie": [] }],
         "requestBody": {
           "required": true,

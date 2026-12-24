@@ -434,8 +434,8 @@ before changing the existing all-quotation controller/service shape.
 | `GET` | `/payments/:id` | `CITIZEN`, `ADMIN`, `MANAGER` | Retrieve a payment, subject to ownership/role rules. |
 
 Payment creation requires a selected quotation and an eligible work request.
-The initial amount is 15% of the selected quotation and must be at least
-10 BDT. Payment callbacks are not authenticated with a user token; transaction
+The initial amount is 15% of the selected quotation, rounded to two decimal
+places. Payment callbacks are not authenticated with a user token; transaction
 status must be verified server-side before the work is treated as paid. Do not
 use callback payloads alone as proof of payment.
 
