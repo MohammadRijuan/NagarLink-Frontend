@@ -13,6 +13,12 @@ import { Button } from "@/components/ui/button";
 import { useLogoutMutation } from "@/hooks/use-auth";
 import { useDashboardSummary } from "@/hooks/use-stats";
 import { listAssignments } from "@/api/phase9.api";
+import {
+  listAllQuotations,
+  listManagedInvitations,
+  listMyQuotations,
+  listStaffInvitations,
+} from "@/api/phase7.api";
 import { listWorkRequests } from "@/api/work-request.api";
 import { useAuth } from "@/providers/auth-provider";
 import type { DashboardNavigationItem } from "@/types/dashboard";
@@ -45,6 +51,32 @@ export function DashboardShell({
     enabled: Boolean(user),
     refetchInterval: 30_000,
   });
+  const pendingInvitations = useQuery({
+    queryKey: ["navigation-counts", "invitations", user?.id],
+    queryFn: async () => {
+      if (user?.role === "STAFF") {
+        const result = await listStaffInvitations({ page: 1, limit: 100 });
+        return result.data.filter((invitation) => invitation.status === "REQUESTED").length;
+      }
+      const result = await listManagedInvitations({ page: 1, limit: 100 });
+      return result.data.filter((invitation) => invitation.status === "REQUESTED").length;
+    },
+    enabled: Boolean(user && ["STAFF", "MANAGER", "ADMIN"].includes(user.role)),
+    refetchInterval: 30_000,
+  });
+  const pendingQuotations = useQuery({
+    queryKey: ["navigation-counts", "quotations", user?.id],
+    queryFn: async () => {
+      if (user?.role === "STAFF") {
+        const result = await listMyQuotations({ page: 1, limit: 100 });
+        return result.data.filter((quotation) => quotation.status === "PENDING").length;
+      }
+      const result = await listAllQuotations({ page: 1, limit: 100 });
+      return result.data.data.filter((quotation) => quotation.status === "PENDING").length;
+    },
+    enabled: Boolean(user && ["STAFF", "MANAGER", "ADMIN"].includes(user.role)),
+    refetchInterval: 30_000,
+  });
   const logoutMutation = useLogoutMutation();
   const router = useRouter();
   const summary = dashboardSummary.data?.data;
@@ -67,10 +99,10 @@ export function DashboardShell({
       return summary?.requestsByStatus?.PENDING ?? 0;
     }
     if (label === "invitations") {
-      return summary?.invitationsByStatus?.REQUESTED ?? 0;
+      return pendingInvitations.data ?? summary?.invitationsByStatus?.REQUESTED ?? 0;
     }
     if (label === "quotations") {
-      return summary?.quotationsByStatus?.PENDING ?? 0;
+      return pendingQuotations.data ?? summary?.quotationsByStatus?.PENDING ?? 0;
     }
     if (label === "assignments") {
       if (assignmentList.data) {

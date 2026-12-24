@@ -161,10 +161,11 @@ export function useDeleteStaff() {
   });
 }
 
-export function useStaffCategories(staffId: string) {
+export function useStaffCategories(staffId: string, enabled = true) {
   return useQuery({
     queryKey: phase6Keys.staffCategories(staffId),
     queryFn: () => listStaffCategories(staffId),
+    enabled: Boolean(staffId) && enabled,
   });
 }
 

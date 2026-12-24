@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
@@ -23,7 +23,8 @@ import {
 } from "@/components/ui/table";
 import {
   useAssignStaffCategories,
-  useCategories,
+  useCategoriesByDepartment,
+  useDepartments,
   useDeleteStaff,
   useRemoveStaffCategory,
   useStaff,
@@ -43,10 +44,28 @@ function StaffCategoryEditor({
   canManage: boolean;
 }) {
   const assigned = useStaffCategories(staff.id);
-  const categories = useCategories();
+  const departments = useDepartments();
   const assign = useAssignStaffCategories();
   const remove = useRemoveStaffCategory();
   const [selected, setSelected] = useState<string[]>([]);
+  const [departmentId, setDepartmentId] = useState(
+    staff.staffCategories?.[0]?.category.departmentId ??
+      staff.staffCategories?.[0]?.category.department?.id ??
+      "",
+  );
+  const categories = useCategoriesByDepartment(departmentId);
+  const assignedCategories =
+    assigned.data?.data ??
+    staff.staffCategories?.map(({ category }) => category) ??
+    [];
+
+  useEffect(() => {
+    if (departmentId || !assignedCategories.length) return;
+    const firstCategory = assignedCategories[0];
+    setDepartmentId(
+      firstCategory.departmentId ?? firstCategory.department?.id ?? "",
+    );
+  }, [assignedCategories, departmentId]);
 
   const submit = async () => {
     if (selected.length === 0) {
@@ -75,12 +94,12 @@ function StaffCategoryEditor({
       title={`Manage categories — ${staff.name}`}
       pending={assign.isPending}
       onSubmit={canManage ? () => void submit() : undefined}
-      submitLabel="Assign selected"
+      submitLabel="Save categories"
     >
       <div>
-        {assigned.isLoading ? (
+        {assigned.isLoading && assignedCategories.length === 0 ? (
           <LoadingState label="Loading assigned categories..." />
-        ) : assigned.isError ? (
+        ) : assigned.isError && assignedCategories.length === 0 ? (
           <ErrorState
             title="Could not load categories"
             description={
@@ -92,7 +111,7 @@ function StaffCategoryEditor({
           />
         ) : (
           <div className="flex flex-wrap gap-2">
-            {(assigned.data?.data ?? []).map((category) => (
+            {assignedCategories.map((category) => (
               <span
                 key={category.id}
                 className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs"
@@ -127,38 +146,78 @@ function StaffCategoryEditor({
         )}
 
         <div className="mt-5">
-          <p className="mb-2 text-sm font-medium">
-            Select categories to assign
-          </p>
-          {categories.isLoading ? (
+          <label
+            className="mb-3 grid gap-2 text-sm font-medium"
+            htmlFor="staff-category-department"
+          >
+            Department
+            {departments.isLoading ? (
+              <LoadingState label="Loading departments..." />
+            ) : departments.isError ? (
+              <ErrorState
+                title="Could not load departments"
+                description={departments.error.message}
+                onRetry={() => void departments.refetch()}
+              />
+            ) : (
+              <select
+                id="staff-category-department"
+                value={departmentId}
+                disabled={!canManage}
+                onChange={(event) => {
+                  setDepartmentId(event.target.value);
+                  setSelected([]);
+                }}
+                className="h-10 rounded-md border border-border bg-surface px-3 text-sm font-normal"
+              >
+                <option value="">Select a department</option>
+                {(departments.data?.data ?? []).map((department) => (
+                  <option key={department.id} value={department.id}>
+                    {department.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </label>
+          {departmentId && categories.isLoading ? (
             <LoadingState label="Loading categories..." />
-          ) : categories.isError ? (
+          ) : departmentId && categories.isError ? (
             <ErrorState
               title="Could not load categories"
               onRetry={() => void categories.refetch()}
             />
+          ) : !departmentId ? (
+            <p className="text-sm text-muted-foreground">
+              Choose a department to see its service categories.
+            </p>
           ) : (
             <div className="grid max-h-48 gap-2 overflow-y-auto">
-              {(categories.data?.data ?? []).map((category) => (
-                <label
-                  key={category.id}
-                  className="flex items-center gap-2 text-sm"
-                >
-                  <input
-                    type="checkbox"
-                    disabled={!canManage}
-                    checked={selected.includes(category.id)}
-                    onChange={(event) => {
-                      setSelected((current) =>
-                        event.target.checked
-                          ? [...current, category.id]
-                          : current.filter((id) => id !== category.id),
-                      );
-                    }}
-                  />
-                  {category.name}
-                </label>
-              ))}
+              {(categories.data?.data ?? []).length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No categories are configured for this department.
+                </p>
+              ) : (
+                (categories.data?.data ?? []).map((category) => (
+                  <label
+                    key={category.id}
+                    className="flex items-center gap-2 text-sm"
+                  >
+                    <input
+                      type="checkbox"
+                      disabled={!canManage}
+                      checked={selected.includes(category.id)}
+                      onChange={(event) => {
+                        setSelected((current) =>
+                          event.target.checked
+                            ? [...current, category.id]
+                            : current.filter((id) => id !== category.id),
+                        );
+                      }}
+                    />
+                    {category.name}
+                  </label>
+                ))
+              )}
             </div>
           )}
         </div>
@@ -249,6 +308,7 @@ export function StaffManagementPage() {
                       <TableHead>Email</TableHead>
                       <TableHead>Division</TableHead>
                       <TableHead>City / district</TableHead>
+                      <TableHead>Service categories</TableHead>
                       <TableHead>Phone</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
@@ -273,6 +333,9 @@ export function StaffManagementPage() {
                         <TableCell>
                           {staff.district || "Not provided"}
                         </TableCell>
+                        <TableCell className="min-w-56">
+                          <StaffCategoriesCell staff={staff} />
+                        </TableCell>
                         <TableCell>{staff.phone ?? "Not provided"}</TableCell>
                         <TableCell>
                           <Badge>
@@ -286,7 +349,9 @@ export function StaffManagementPage() {
                               size="sm"
                               onClick={() => setCategoriesStaff(staff)}
                             >
-                              Categories
+                              {user?.role === "ADMIN"
+                                ? "Edit categories"
+                                : "View categories"}
                             </Button>
                             <Button
                               variant="ghost"
@@ -378,6 +443,52 @@ function StaffDetail({
         {label}
       </dt>
       <dd className="mt-1 text-sm">{value || "Not provided"}</dd>
+    </div>
+  );
+}
+
+function StaffCategoriesCell({ staff }: { staff: StaffRecord }) {
+  const query = useStaffCategories(
+    staff.id,
+    staff.staffCategories === undefined,
+  );
+  const departments = useDepartments();
+  const categories =
+    query.data?.data ??
+    staff.staffCategories?.map(({ category }) => category) ??
+    [];
+
+  if (query.isLoading && categories.length === 0) {
+    return <span className="text-xs text-muted-foreground">Loading…</span>;
+  }
+  if (query.isError && categories.length === 0) {
+    return (
+      <span className="text-xs text-destructive" title={query.error.message}>
+        Could not load categories
+      </span>
+    );
+  }
+  if (categories.length === 0) {
+    return <span className="text-xs text-muted-foreground">No categories</span>;
+  }
+  return (
+    <div className="flex max-w-72 flex-wrap gap-1.5">
+      {categories.map((category) => {
+        const departmentName =
+          category.department?.name ??
+          departments.data?.data.find(
+            (department) => department.id === category.departmentId,
+          )?.name;
+        return (
+          <span
+            key={category.id}
+            className="rounded-full border border-border bg-muted/50 px-2 py-1 text-xs"
+          >
+            {category.name}
+            {departmentName ? ` · ${departmentName}` : ""}
+          </span>
+        );
+      })}
     </div>
   );
 }
