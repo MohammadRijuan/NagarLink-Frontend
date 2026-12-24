@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye } from "lucide-react";
+import { ExternalLink, Eye, Paperclip } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -220,9 +220,9 @@ export function ManagerAdminWorkRequestsPage() {
                           {request.status === "REQUESTED" ? (
                             <Link
                               href={`${invitationsPath}?requestId=${encodeURIComponent(request.id)}`}
-                              className="inline-flex h-8 items-center justify-center rounded-md border border-primary px-3 text-sm font-medium text-primary hover:bg-muted"
+                              className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md border border-primary px-3 text-sm font-medium text-primary hover:bg-muted"
                             >
-                              Invite matching Staff
+                              <span className="whitespace-nowrap">Invite matching Staff</span>
                             </Link>
                           ) : null}
                         </div>
@@ -351,6 +351,12 @@ export function ManagerAdminWorkRequestsPage() {
                     {viewing.description}
                   </p>
                 )}
+                {!isRejecting &&
+                getRequestAttachment(viewingDetail ?? viewing) ? (
+                  <AttachmentPreview
+                    attachment={getRequestAttachment(viewingDetail ?? viewing)!}
+                  />
+                ) : null}
                 {!isRejecting ? (
                   <dl className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
                     <Detail label="Citizen" value={viewing.citizen?.name} />
@@ -463,5 +469,92 @@ function Detail({ label, value }: { label: string; value?: string | null }) {
       </dt>
       <dd className="mt-1 text-sm">{value || "Not provided"}</dd>
     </div>
+  );
+}
+
+type RequestAttachment = { url: string; name: string };
+
+function getRequestAttachment(request: WorkRequest): RequestAttachment | null {
+  const candidates = [
+    request.attachment,
+    ...(request.attachments ?? []),
+    request.attachmentUrl,
+    request.fileUrl,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && /^https?:\/\//i.test(candidate)) {
+      return { url: candidate, name: fileNameFromUrl(candidate) };
+    }
+    if (candidate && typeof candidate === "object") {
+      const url = candidate.url ?? candidate.fileUrl;
+      if (url && /^https?:\/\//i.test(url)) {
+        return {
+          url,
+          name:
+            candidate.originalName ?? candidate.fileName ?? fileNameFromUrl(url),
+        };
+      }
+    }
+  }
+  const url = request.description
+    .match(/https?:\/\/[^\s<>"']+/i)?.[0]
+    ?.replace(/[),.;]+$/, "");
+  return url ? { url, name: fileNameFromUrl(url) } : null;
+}
+
+function fileNameFromUrl(value: string): string {
+  try {
+    return decodeURIComponent(
+      new URL(value).pathname.split("/").filter(Boolean).at(-1) ||
+        "Attached file",
+    );
+  } catch {
+    return "Attached file";
+  }
+}
+
+function AttachmentPreview({ attachment }: { attachment: RequestAttachment }) {
+  const image = /\.(?:avif|gif|jpe?g|png|webp|bmp)(?:$|[?#])/i.test(attachment.url);
+  const pdf = /\.pdf(?:$|[?#])/i.test(attachment.url);
+  return (
+    <section className="border-t border-border pt-4">
+      <h3 className="mb-3 flex items-center gap-2 font-heading text-base font-semibold">
+        <Paperclip className="size-4" aria-hidden="true" /> Attachment preview
+      </h3>
+      {image ? (
+        <a
+          href={attachment.url}
+          target="_blank"
+          rel="noreferrer"
+          className="block overflow-hidden rounded-md border border-border bg-muted"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={attachment.url}
+            alt={attachment.name}
+            className="max-h-96 w-full object-contain"
+          />
+        </a>
+      ) : pdf ? (
+        <iframe
+          src={attachment.url}
+          title={`Preview of ${attachment.name}`}
+          className="h-[min(65vh,36rem)] w-full rounded-md border border-border"
+        />
+      ) : (
+        <p className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+          Preview is unavailable for this file type. Open the attachment to view
+          it.
+        </p>
+      )}
+      <a
+        href={attachment.url}
+        target="_blank"
+        rel="noreferrer"
+        className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+      >
+        {attachment.name} <ExternalLink className="size-3.5" aria-hidden="true" />
+      </a>
+    </section>
   );
 }

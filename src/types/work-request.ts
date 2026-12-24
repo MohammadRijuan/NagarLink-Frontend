@@ -20,6 +20,10 @@ export type WorkRequest = {
   id: string;
   title: string;
   description: string;
+  attachmentUrl?: string | null;
+  fileUrl?: string | null;
+  attachment?: string | { url?: string; fileUrl?: string; originalName?: string; fileName?: string } | null;
+  attachments?: Array<string | { url?: string; fileUrl?: string; originalName?: string; fileName?: string }>;
   division: string;
   city: string;
   address: string;
